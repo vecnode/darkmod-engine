@@ -42,8 +42,9 @@ summary. A workflow can be run manually from the Actions tab.
 
 The upstream [COMPILING.txt](COMPILING.txt) is the authority. On Windows the
 project uses Visual Studio 2022 with C++ and MFC support; CMake builds require
-C++17 and CMake 3.16 or newer. The default layout puts the game data/build
-output directory next to the source tree as `../darkmod`.
+C++17 and CMake 3.16 or newer. Upstream's default puts the game data/build
+output directory next to the source tree as `../darkmod`. This fork's build
+files point at the ignored `runtime/` directory inside the repository.
 
 This is a source repository. The official mirror deliberately omits the
 prebuilt third-party binaries under `ThirdParty/artefacts/`, and game assets
@@ -54,7 +55,8 @@ Upstream's CMake version stamp calls `svnversion`; a plain Git checkout does
 not provide a reliable SVN stamp. Replacing that build-time stamp is a known
 fork follow-up.
 
-Fork direction: the own engine name is `darkmod`. The fixed lowercase root
+Fork direction: the own engine name is `darkmod`. The product-boundary rename
+is on the `feat/darkmod-identity` review branch. The fixed lowercase root
 layout has been specified but not applied yet; the current source tree is
 still the upstream layout while the baseline is being made buildable and
 testable. Local official development assets belong only in ignored `runtime/`.

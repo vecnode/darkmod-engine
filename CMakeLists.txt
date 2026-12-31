@@ -28,7 +28,7 @@ include(SvnVersion)
 include(CheckCXXCompilerFlag)
 include(CheckPIESupported)
 
-project(TheDarkMod)
+project(darkmod)
 # note: must be after project: https://gitlab.kitware.com/cmake/cmake/-/issues/14983
 check_pie_supported()
 if(TDM_THIRDPARTY_ARTEFACTS)
@@ -41,7 +41,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_C_STANDARD 11)
 
 cmake_dependent_option(WITH_TOOLS "Compile with Tools" ON "MSVC" OFF)
-set(GAME_DIR "${PROJECT_SOURCE_DIR}/../darkmod" CACHE STRING "The directory where the game assets are stored")
+set(GAME_DIR "${PROJECT_SOURCE_DIR}/runtime" CACHE STRING "The directory where the game assets are stored")
 option(COPY_EXE "Copy executable to GAME_DIR after build" ON)
 option(ENABLE_TRACY "Enable tracy profiling support. Needs to be activated ingame by enabling the cvar com_enableTracing." ON)
 
@@ -121,7 +121,7 @@ elseif (MSVC)
 	ucm_add_linker_flags(EXE "/DEBUG" CONFIG Release)
 endif ()
 
-add_executable(TheDarkMod)
+add_executable(darkmod)
 
 get_svn_revision(SVNVERSION)
 configure_file("idlib/svnversion.cmake.h" "${PROJECT_SOURCE_DIR}/idlib/svnversion.h" @ONLY)
@@ -212,15 +212,15 @@ ucm_remove_files(
 		FROM TDM_SOURCE_FILES
 )
 
-target_sources(TheDarkMod PRIVATE ${TDM_SOURCE_FILES})
+target_sources(darkmod PRIVATE ${TDM_SOURCE_FILES})
 
 if (MSVC)
 	ucm_add_dirs("sys/msvc/natvis" TO TDM_NATVIS_FILES RECURSIVE ADDITIONAL_EXT "natvis")
-	target_sources(TheDarkMod INTERFACE ${TDM_NATVIS_FILES})
+	target_sources(darkmod INTERFACE ${TDM_NATVIS_FILES})
 endif ()
 
 # configure precompiled header
-target_precompile_headers(TheDarkMod PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:idlib/precompiled.h>")
+target_precompile_headers(darkmod PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:idlib/precompiled.h>")
 set_source_files_properties(
 	"sys/win32/win_shared.cpp"
 	"framework/TracingEmbeddedSourceCode.cpp"
@@ -241,28 +241,20 @@ if (ENABLE_TRACY)
 	)
 endif()
 
-if (UNIX)
-	if (CMAKE_SIZEOF_VOID_P EQUAL 8)
-		set_target_properties(TheDarkMod PROPERTIES OUTPUT_NAME "thedarkmod.x64")
-	else ()
-		set_target_properties(TheDarkMod PROPERTIES OUTPUT_NAME "thedarkmod.x86")
-	endif ()
-elseif (MSVC)
-	if (CMAKE_SIZEOF_VOID_P EQUAL 8)
-		set_target_properties(TheDarkMod PROPERTIES OUTPUT_NAME "TheDarkModx64")
-	else ()
-		set_target_properties(TheDarkMod PROPERTIES OUTPUT_NAME "TheDarkMod")
-	endif ()
+if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+	set_target_properties(darkmod PROPERTIES OUTPUT_NAME "darkmod.x64")
+else ()
+	set_target_properties(darkmod PROPERTIES OUTPUT_NAME "darkmod.x86")
 endif ()
 
 # ffmpeg dep was compiled without -fPIC, so need to disable PIE on 64bit builds
-set_target_properties(TheDarkMod PROPERTIES POSITION_INDEPENDENT_CODE OFF)	# see also CMP0083
+set_target_properties(darkmod PROPERTIES POSITION_INDEPENDENT_CODE OFF)	# see also CMP0083
 
 # use static runtime (except for glibc)
 if (MSVC)
-	set_property(TARGET TheDarkMod PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+	set_property(TARGET darkmod PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
-	target_link_libraries(TheDarkMod -static-libgcc -static-libstdc++)
+	target_link_libraries(darkmod -static-libgcc -static-libstdc++)
 endif()
 
 include_directories(
@@ -285,7 +277,7 @@ find_package(glfw3 REQUIRED CONFIG)
 find_package(doctest REQUIRED CONFIG)
 find_package(tracy REQUIRED CONFIG)
 
-target_link_libraries(TheDarkMod
+target_link_libraries(darkmod
 		ZLIB::ZLIB
 		minizip::minizip
 		CURL::libcurl
@@ -302,41 +294,41 @@ target_link_libraries(TheDarkMod
 )
 
 if (WIN32)
-	target_link_libraries(TheDarkMod ws2_32 iphlpapi winmm bcrypt dinput8 dbghelp)
-	set_target_properties(TheDarkMod PROPERTIES WIN32_EXECUTABLE TRUE)
+	target_link_libraries(darkmod ws2_32 iphlpapi winmm bcrypt dinput8 dbghelp)
+	set_target_properties(darkmod PROPERTIES WIN32_EXECUTABLE TRUE)
 elseif (UNIX)
-	target_link_libraries(TheDarkMod pthread dl stdc++fs X11 Xext Xxf86vm)
+	target_link_libraries(darkmod pthread dl stdc++fs X11 Xext Xxf86vm)
 
 	if(ASAN)
-		target_link_libraries(TheDarkMod -fsanitize=address)
+		target_link_libraries(darkmod -fsanitize=address)
 	endif()
 
 	# strip debug symbols from executable and put them into a separate symbols file
 	add_custom_command(
-			TARGET TheDarkMod POST_BUILD
-			COMMAND objcopy --only-keep-debug "$<TARGET_FILE:TheDarkMod>" "$<TARGET_FILE:TheDarkMod>.debug"
+			TARGET darkmod POST_BUILD
+			COMMAND objcopy --only-keep-debug "$<TARGET_FILE:darkmod>" "$<TARGET_FILE:darkmod>.debug"
 	)
 	add_custom_command(
-			TARGET TheDarkMod POST_BUILD
-			COMMAND strip --strip-debug --strip-unneeded "$<TARGET_FILE:TheDarkMod>"
+			TARGET darkmod POST_BUILD
+			COMMAND strip --strip-debug --strip-unneeded "$<TARGET_FILE:darkmod>"
 	)
 	add_custom_command(
-			TARGET TheDarkMod POST_BUILD
-			COMMAND objcopy "--add-gnu-debuglink=$<TARGET_FILE:TheDarkMod>.debug" "$<TARGET_FILE:TheDarkMod>"
+			TARGET darkmod POST_BUILD
+			COMMAND objcopy "--add-gnu-debuglink=$<TARGET_FILE:darkmod>.debug" "$<TARGET_FILE:darkmod>"
 	)
 endif ()
 
 if (COPY_EXE)
-	# copy produced executable to game directory '../darkmod'
+	# copy produced executable to the ignored local runtime directory
 	add_custom_command(
-			TARGET TheDarkMod POST_BUILD
-			COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:TheDarkMod> "${GAME_DIR}"
+			TARGET darkmod POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:darkmod> "${GAME_DIR}"
 			COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/glprogs" "${GAME_DIR}/glprogs"
 	)
 	if (UNIX)
 		add_custom_command(
-				TARGET TheDarkMod POST_BUILD
-				COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:TheDarkMod>.debug "${GAME_DIR}"
+				TARGET darkmod POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:darkmod>.debug "${GAME_DIR}"
 		)
 	endif()
 endif ()

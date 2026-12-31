@@ -1,7 +1,8 @@
 # darkmod naming
 
-Status: target naming contract for the fork. It describes the intended
-identity; it does not claim that every identifier has already been renamed.
+Status: naming contract for the fork. The first product-boundary slice is on
+`feat/darkmod-identity`, pending a full build and smoke test; this does not
+claim that every identifier has already been renamed.
 
 The fork's engine is called **`darkmod`**, all lowercase, not `TheDarkMod`,
 `The Dark Mod`, or `thedarkmod`. The name is used for the project's own
@@ -45,8 +46,7 @@ the executable changed name.
 
 ## Initial identity slice
 
-The first reviewable source change should be limited to the real product
-boundary:
+The first reviewable source change is limited to the real product boundary:
 
 1. Rename the CMake project and executable target from `TheDarkMod` to
    `darkmod`.

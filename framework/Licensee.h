@@ -21,13 +21,13 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 ===============================================================================
 */
 
-#define GAME_NAME		"The Dark Mod"	// appears on window titles and errors
+#define GAME_NAME		"darkmod"	// fork-owned application name; appears on window titles and errors
 
 // greebo: Defines the darkmod release version
 #define TDM_VERSION_MAJOR	2
 #define TDM_VERSION_MINOR	15
 #define GAME_API_VERSION	(TDM_VERSION_MAJOR * 100 + TDM_VERSION_MINOR)	// e.g. 210
-#define ENGINE_VERSION		"TDM 2.15"	// printed in console
+#define ENGINE_VERSION		"darkmod 2.15"	// printed in console; TDM version macros remain compatibility identifiers
 
 // paths
 #define	BASE_GAMEDIR					"base"
