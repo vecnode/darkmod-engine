@@ -20,6 +20,8 @@ waiting for review.
 Never force-push `trunk`, and never choose a "discard commits" option on
 `main`. If local `trunk` somehow has commits not in upstream, the sync script
 refuses to update it. Move those commits to a feature branch first.
+On GitHub, a ruleset on `trunk` also blocks branch deletion and
+non-fast-forward updates.
 
 ## Remotes and branches
 
