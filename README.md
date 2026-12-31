@@ -48,7 +48,7 @@ output directory next to the source tree as `../darkmod`.
 This is a source repository. The official mirror deliberately omits the
 prebuilt third-party binaries under `ThirdParty/artefacts/`, and game assets
 are not part of the repository. See the
-[mirror README](.github/README.md) and
+[upstream mirror README](docs/upstream/mirror-readme.md) and
 [ThirdParty/readme.md](ThirdParty/readme.md) for how to supply those locally.
 Upstream's CMake version stamp calls `svnversion`; a plain Git checkout does
 not provide a reliable SVN stamp. Replacing that build-time stamp is a known

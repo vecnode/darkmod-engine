@@ -67,7 +67,7 @@ property sheets; the old macOS tree is the largest archive decision.
 | `tdm_installer/` | Standalone official game installer/updater with its own CMake project. | Not needed by the engine binary. Move to an upstream-tools area or archive if the fork does not ship the official installer. |
 | `tdm_package/` | Standalone upstream release packager. | Same decision as the installer. |
 | `appveyor.yml`, `CiScripts/` | Upstream Windows CI/build automation. | Not used by this fork's GitHub Actions, but not dead upstream. The lowercase target is `ci/`; keep it until the fork's own CI replaces it. |
-| `.github/README.md` | Upstream mirror README. | Still provenance documentation; the fork's root README now takes the landing-page role. |
+| `docs/upstream/mirror-readme.md` | Upstream mirror README, moved out of `.github/` so the fork's root README is GitHub's landing page. | Still provenance documentation. |
 | `glprogs/` | Runtime shader data. | Required to run; not dead for lack of C++ compilation. |
 | `MayaImport/` | Legacy Maya exporter DLL. The game contains optional dynamic import code and references its header, but CMake does not build it. | Not runtime-critical. Keep as an optional legacy tool or isolate it explicitly. |
 | `TypeInfo/` | Standalone type-info generator for a disabled debugging feature. | Optional developer tool; candidates for removal only with the debug path. |
