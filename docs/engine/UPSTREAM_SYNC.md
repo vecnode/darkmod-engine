@@ -1,123 +1,73 @@
-# Upstream sync
+# Upstream is now an optional reference
 
-Upstream is the official GitHub mirror of The Dark Mod's SVN source:
-<https://github.com/stgatilov/darkmod_src>. Its branch is `trunk`. Each
-upstream commit carries a `git-svn-id` trailer, for example
-`.../trunk@11443 ...`, which maps a Git commit back to an SVN revision.
+This repository has diverged from The Dark Mod. Upstream is the official
+GitHub mirror at <https://github.com/stgatilov/darkmod_src>, branch `trunk`.
+It is a source of ideas and occasional optional fixes, not a branch that is
+kept merged into this engine.
 
-## The invariant
+There is no mirror-update workflow, no automatic merge, and no pull request
+to the upstream project. Nothing in this fork is meant to be sent upstream.
 
-- `upstream/trunk` is what the official mirror says.
-- Local `trunk` is exactly `upstream/trunk`, never a place for own commits.
-- `origin/trunk` is the same exact copy on this fork.
-- `origin/main` is the default branch and the fork's engine line.
+## Frozen comparison point
 
-`main` starts at the same commit as `trunk`. It then contains both own commits
-and merge commits that integrate upstream. Keeping the mirror branch separate
-means upstream can be tracked even while `main` is being developed or is
-waiting for review.
+The imported snapshot is recorded by the Git tag `upstream-r11443` at commit
+`95f060e602ea5cda676eb045b77f88a39bec3c22` (SVN r11443).
 
-Never force-push `trunk`, and never choose a "discard commits" option on
-`main`. If local `trunk` somehow has commits not in upstream, the sync script
-refuses to update it. Move those commits to a feature branch first.
-On GitHub, a ruleset on `trunk` also blocks branch deletion and
-non-fast-forward updates.
+The tag is an immutable bookmark. `upstream/trunk` is only the remote-tracking
+ref refreshed by a check; it is not a local branch and is never merged.
+The old `trunk` mirror branch and its push workflow were removed when the fork
+began to diverge.
 
-## Remotes and branches
+The `upstream` remote is fetch-only: its push URL is deliberately set to
+`no_push`, so an accidental push fails instead of targeting the official
+repository.
 
-The expected setup is:
+## Check what changed
 
-```text
-origin    https://github.com/vecnode/darkmod-engine.git  (this fork)
-upstream  https://github.com/stgatilov/darkmod_src.git   (fetch-only)
-```
-
-The push URL of `upstream` is deliberately set to `no_push`, so a mistyped
-push fails rather than targeting someone else's repository. Only `trunk` is
-fetched from upstream.
-
-To recreate the branch setup in a clone:
+From the repository root, run:
 
 ```powershell
-git clone https://github.com/vecnode/darkmod-engine.git
-cd darkmod-engine
-git remote add upstream https://github.com/stgatilov/darkmod_src.git
-git remote set-url --push upstream no_push
-git config --replace-all remote.upstream.fetch "+refs/heads/trunk:refs/remotes/upstream/trunk"
-git fetch upstream
-git switch -c main origin/trunk
-git push -u origin main
-git branch --set-upstream-to=upstream/trunk trunk
+python scripts/check_upstream.py
 ```
 
-The fork's GitHub default branch is `main`, not `trunk`.
+The checker:
 
-## Routine check
+1. fetches only upstream `trunk` into `refs/remotes/upstream/trunk`;
+2. compares that tip with the latest `upstream-rNNNN` tag;
+3. prints the new commits in chronological order, with date, subject, short
+   hash, touched top-level areas, and SVN revision when the upstream commit
+   has its `git-svn-id` trailer.
 
-Python 3 is the only extra tool the sync script needs. It uses Git for all
-repository work.
+It does **not** modify local branches, merge, cherry-pick, push, open a pull
+request, or rewrite history. Its only Git ref update is the remote-tracking
+ref from the fetch.
+
+Use `--since REF` to compare from another commit or tag:
 
 ```powershell
-python scripts/sync_upstream.py --check
+python scripts/check_upstream.py --since upstream-r11443
+python scripts/check_upstream.py --write-report reports/upstream.md
 ```
 
-This fetches `upstream/trunk`, prints whether the mirror moved, and gives the
-digest. It does not change local `trunk` or push anything.
+The GitHub workflow `.github/workflows/upstream-check.yml` runs the same
+checker on a schedule and writes the report to the workflow summary. It runs
+with `contents: read`, has no write permission, and never changes a branch.
+It can also be run manually from the Actions tab.
 
-To maintain the mirror branch:
+## If you decide to take a change
+
+Reading the report does not change the engine. To adopt something:
 
 ```powershell
-python scripts/sync_upstream.py
+git switch -c take/upstream-<short-sha> main
+git show <commit>
+git cherry-pick <commit>
 ```
 
-With a clean work tree, this fast-forwards local `trunk` to the new upstream
-tip and pushes only `origin/trunk`. It returns to the branch you started on.
-It does not touch `main`, does not create a merge commit, and does not push
-any other branch. `--no-push` updates only the local `trunk`;
-`--write-report PATH` also saves the printed report as Markdown.
+Prefer cherry-picking individual commits or reimplementing the useful idea in
+`darkmod` style. A whole-history merge is unnecessary and would put the fork
+back on the maintenance treadmill. Resolve conflicts normally, build, run the
+smoke test, and merge the branch in this fork if you choose to keep it.
 
-The digest is deliberately relative to `main`:
-
-- `main..trunk` - upstream commits not yet integrated into the engine line;
-- `trunk..main` - own commits not present upstream;
-- `git merge-base main trunk` - the last upstream commit already reached by
-  `main`, i.e. the last integration point.
-
-The report includes dates, authors, subjects, changed top-level areas, and
-SVN revision numbers when the upstream trailer supplies them.
-
-## Weekly GitHub check
-
-`.github/workflows/fork-upstream-watch.yml` runs the same script on a schedule
-and on manual dispatch. It updates only the fork's `trunk` branch and writes
-the digest to the workflow run's summary. It never pushes `main`. If fork
-workflows are disabled, enable them in the repository's Actions settings.
-
-The workflow uses the repository's `GITHUB_TOKEN` with `contents: write`.
-GitHub may pause scheduled workflows in a long-inactive repository; a manual
-run from the Actions tab still works. A normal local run is always available
-and does not depend on Actions.
-
-## Integrating an upstream update
-
-After reviewing the digest:
-
-```powershell
-git switch main
-git pull --ff-only origin main
-git switch -c sync/upstream-rNNNN
-git merge --no-ff trunk
-```
-
-Resolve conflicts on the sync branch, build, and run the relevant tests.
-Open a pull request into `main`, record the upstream SVN revision and any
-decision about conflicts, then merge after review. The upstream commits keep
-their original identities; the merge commit records your integration.
-
-Use merge, not rebase. Rebasing `main` would rewrite published own history
-and make the next upstream sync harder. Do not merge an upstream change
-straight into an unrelated feature branch: integrate it on a sync branch,
-review it, then update the feature branch normally.
-
-The sync script never performs this step for you. If upstream changes a file
-you also changed, stopping for a human decision is the intended behaviour.
+No upstream pull request is expected or planned. The upstream project does
+not need to receive this fork's experiments, naming, layout, or assets.

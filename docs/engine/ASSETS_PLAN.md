@@ -1,7 +1,7 @@
 # Assets plan: local dev runtime plus a public list
 
-Status: direction set on 2026-12-31. The earlier idea of an original-art
-content repository is withdrawn.
+Status: active on 2026-12-31. The earlier idea of an original-art content
+repository is withdrawn.
 
 ## Chosen arrangement
 
@@ -33,9 +33,8 @@ asset files.
 
 The runtime directory is ignored by Git. It is an installation of the
 official development asset set, downloaded with the official installer. It is
-disposable and can be recreated from that installer. The first test target is
-the latest 2.15 dev build advertised by the installer at the time of writing,
-`dev17649-11412`.
+disposable and can be recreated from that installer. The first test runtime
+was installed on 2026-12-31 as the 2.15 dev set `dev17649-11412`.
 
 Expected contents include the game's `.pk4` archives, installed helper files,
 local configuration, logs, and the official executable. Later, the fork's own
@@ -49,8 +48,8 @@ root-layout work. Until that work is applied, the upstream default is still
 
 ## Public list repository
 
-The proposed public repository is `vecnode/darkmod-assets`. Its initial form is
-intentionally small:
+The public repository is [vecnode/darkmod-assets](https://github.com/vecnode/darkmod-assets).
+Its initial form is intentionally small:
 
 ```text
 darkmod-assets\
@@ -58,8 +57,9 @@ darkmod-assets\
   assets.csv
 ```
 
-`assets.csv` is a machine-readable inventory derived from the official
-development install or its official manifest. A useful row records:
+`assets.csv` is a machine-readable inventory derived from the installed
+development packages. The initial snapshot contains 67 packages, 5,118,148,120
+bytes on disk, and 26,162 package entries. A row records:
 
 - the package filename relative to the runtime;
 - its byte size;
