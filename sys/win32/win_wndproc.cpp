@@ -391,6 +391,20 @@ LONG WINAPI MainWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 
 		case WM_EXITSIZEMOVE:
 			win32.movingWindow = false;
+			if ( !win32.cdsFullscreen && !win32.win_maximized ) {
+				RECT clientRect;
+				if ( ::GetClientRect( win32.hWnd, &clientRect ) ) {
+					int width = clientRect.right - clientRect.left;
+					int height = clientRect.bottom - clientRect.top;
+					if ( width > 0 && height > 0
+						&& ( r_customWidth.GetInteger() != width || r_customHeight.GetInteger() != height ) ) {
+						// A drag-resized window is the new windowed start size.
+						// Do not record the transient size of a maximised window.
+						r_customWidth.SetInteger( width );
+						r_customHeight.SetInteger( height );
+					}
+				}
+			}
 			break;
 
 		case WM_SIZING:

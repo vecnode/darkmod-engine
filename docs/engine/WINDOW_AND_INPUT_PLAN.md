@@ -1,8 +1,9 @@
 # Window, title bar and mouse-capture plan
 
-Status: **Phase 1 implemented** on `fix/windowed-pointer` after tag `0.1.0`.
-The original diagnosis came from the source plus the working copy's ignored
-local configuration. Phases 2-4 remain proposals in this document.
+Status: **Phase 1 and windowed resize persistence implemented** on
+`fix/windowed-pointer` after tag `0.1.0`. The original diagnosis came from the
+source plus the working copy's ignored local configuration. The remaining
+Phase 2 items and Phases 3-4 are still proposals in this document.
 
 ## Implemented in the first fix
 
@@ -20,6 +21,10 @@ than a consequence of window activation:
 - While captured for gameplay, DirectInput still supplies relative motion and
   buttons. Its recentering now uses the real client centre in screen
   coordinates.
+- When a windowed drag-resize ends, the new client size is stored in
+  `r_customWidth`/`r_customHeight` so it becomes the next windowed start size.
+  Fullscreen and maximised sizes are not recorded. The local ignored config
+  has been set to the measured resized client area, 1852x1042.
 
 The Windows Release build succeeded. A Release launch showed the native
 title bar; during that smoke session the window was resized and a mission
@@ -42,9 +47,9 @@ There are two different problems being seen as one:
    caption and edges. This is not a visual styling problem and the top bar
    does not need to be redrawn.
 
-The local ignored `runtime/Darkmod.cfg` currently has `r_fullscreen "0"` and
-`r_customWidth "1280"`, `r_customHeight "720"`. So the reported case is the
-windowed mode, not fullscreen. The source default is `r_fullscreen "2"`
+At diagnosis time the local ignored `runtime/Darkmod.cfg` had `r_fullscreen
+"0"` and `r_customWidth "1280"`, `r_customHeight "720"`. So the reported case
+is the windowed mode, not fullscreen. The source default is `r_fullscreen "2"`
 (fullscreen windowed) at
 [RenderSystem_init.cpp:44](../../renderer/RenderSystem_init.cpp#L44). That
 mode intentionally uses `WS_POPUP` and has no title bar
