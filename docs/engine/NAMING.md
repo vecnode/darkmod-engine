@@ -36,7 +36,7 @@ the executable changed name.
 - Upstream copyright, GPL, BSD, and third-party licence headers remain. Their
   "The Dark Mod" and id Software attributions are legal provenance, not
   product branding to erase.
-- `README.md`, `NOTICE.md`, and upstream documents may still say "The Dark
+- `readme.md`, `notice.md`, and upstream documents may still say "The Dark
   Mod" when they refer to the upstream project or its official asset set.
 - Upstream `TDM_*` macros, file and protocol identifiers, game-directory
   names, shader/package names, and asset format identifiers are not renamed

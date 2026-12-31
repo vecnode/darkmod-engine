@@ -1,113 +1,92 @@
-# Root layout contract
+# Root layout
 
-Status: target layout, **not yet applied** to the source tree. It is fixed
-from this point as the destination for fork-owned work; each migration step
-still needs a build and review.
+Status: **current and fixed** as of 2026-12-31. The earlier draft that put
+the engine inside an `engine/` superdirectory is withdrawn: it would churn
+include paths and the cross-platform build for no gameplay benefit. The root
+is now normalized in place.
 
-Every top-level directory is lowercase. Files with casing required by a
-cross-platform toolchain, and the conventional `README.md`, `LICENSE.txt`,
-and `NOTICE.md`, are deliberate exceptions. New top-level directories are not
-added casually: an engine concern goes into `engine`, a build helper into
-`cmake` or `ci`, and a tool into `tools`.
+All top-level **directories** are lowercase. Project-owned root filenames are
+lowercase too, with two deliberate tool conventions:
 
-## Target
+- `CMakeLists.txt` — CMake requires this exact spelling at the source root.
+- `AGENTS.md` — the agent-instruction filename.
+
+## Current root
 
 ```text
 darkmod-engine/
-├── .github/               workflows and repository automation
-├── build/                 IGNORED compiler build trees
-├── ci/                    former CiScripts; automation owned by the build/CI layer
-├── cmake/                 CMake modules, including former sys/cmake helpers
+├── AGENTS.md
+├── CMakeLists.txt
+├── compiling.txt
+├── darkmod.sln
+├── darkmod.vcxproj
+├── darkmod.vcxproj.filters
+├── darkmod.vcxproj.user
+├── gen_svnversion.cmd
+├── license.txt
+├── mayaimport.vcxproj
+├── mayaimport.vcxproj.filters
+├── notice.md
+├── readme.md
+├── .editorconfig
+├── .gdbinit
+├── .gitignore
+├── build/                 IGNORED compiler output
+├── cm/                    collision model (not "CMake")
 ├── docs/
-│   ├── engine/            ownership, naming, layout, audits
-│   ├── history/           decision records
-│   └── upstream/          optional archived upstream digests
-├── engine/                the compiled engine
-│   ├── cm/                collision model (the existing name is not "CMake")
-│   ├── framework/
-│   ├── game/
-│   ├── idlib/
-│   ├── renderer/
-│   ├── sound/
-│   ├── sys/
-│   └── ui/
-├── runtime/               IGNORED official dev assets and local test executables
-├── scripts/               fork-owned automation
-├── shaders/               shader sources copied into runtime (formerly glprogs)
-├── tests/                 engine tests
-├── thirdparty/            dependency recipes and patches (formerly ThirdParty)
+│   ├── engine/            ownership, naming, platform, layout, audit
+│   └── upstream/          archived upstream mirror readme
+├── framework/
+├── game/
+├── glprogs/               runtime shader data (kept name for the loader)
+├── idlib/
+├── mayaimport/            optional legacy Maya importer
+├── renderer/
+├── runtime/               IGNORED dev assets, local config, built executable
+├── scripts/
+├── sound/
+├── sys/
+├── tdm_installer/         standalone official installer/updater
+├── tdm_package/           standalone upstream release packager
+├── tests/
+├── thirdparty/            dependency recipes; artefacts/ is IGNORED
 ├── tools/
-│   ├── compilers/         existing engine compilers
-│   ├── msvc/              Visual Studio property sheets and project support
-│   └── ...                optional editors/importers/tools
-├── CMakeLists.txt         CMake's required root filename
-├── LICENSE.txt            upstream licence, unchanged
-├── NOTICE.md              fork provenance
-├── README.md              fork entry point and build guide
-└── AGENTS.md              rules for agents and contributors
+├── typeinfo/              optional debugging generator
+└── ui/
 ```
 
-`darkmod.sln` and the main Visual Studio project belong at the root during the
-transition, renamed from their upstream names only after the project
-references are updated. They are build-system files, not another source
-directory. Old macOS project files are not part of the target and have been
-removed; see the repository audit.
+The `.git` directory is Git metadata and is not part of the project layout.
+There is no `.github`, no `CiScripts`, and no CI configuration. Do not add
+workflow files or scheduled jobs.
 
-## Mapping from today
+## What was normalized
 
-| Today | Target | Treatment |
-|---|---|---|
-| `cm/`, `framework/`, `game/`, `idlib/`, `renderer/`, `sound/`, `sys/`, `ui/` | `engine/...` | Engine-owned code; move after the baseline build |
-| `glprogs/` | `shaders/` | Runtime data, still copied into `runtime/glprogs` for compatibility |
-| `tests/` | `tests/` | Keep the test boundary visible at root |
-| `tools/` except below | `tools/` | Keep tools separate from the playable engine |
-| `ThirdParty/` | `thirdparty/` | Recipes and patches only; no downloaded binaries |
-| `CiScripts/` | `ci/` | Lowercase automation directory |
-| `MayaImport/`, `MayaImport.vcxproj*` | `tools/mayaimport/` | Optional legacy importer; do not mix it into engine core |
-| `TypeInfo/` | `tools/typeinfo/` | Optional debugging generator; audit before moving or dropping |
-| `tdm_installer/` | `tools/upstream/installer/` | Standalone upstream game installer; not part of the engine executable |
-| `tdm_package/` | `tools/upstream/packager/` | Standalone upstream release packager; not part of the engine executable |
-| `sys/cmake/` | `cmake/` | Update includes and the build-tree references |
-| `sys/msvc/` | `tools/msvc/` | Project support; keep the generated `natvis` sources with the platform code until its references are updated |
-| `TheDarkMod.sln`, `engine.vcxproj*` | `darkmod.sln`, `darkmod.vcxproj*` | Rename when the MSVC paths are updated and testable |
-| upstream-only root docs/files | stay or move by audit | Do not delete while merely tidying names |
-| `runtime/`, `build/` | ignored | Never version local assets, binaries, logs, or user settings |
+- `ThirdParty/` → `thirdparty/`
+- `MayaImport/` → `mayaimport/`
+- `TypeInfo/` → `typeinfo/`
+- `TheDarkMod.sln` → `darkmod.sln`
+- `engine.vcxproj*` → `darkmod.vcxproj*`
+- `MayaImport.vcxproj*` → `mayaimport.vcxproj*`
+- `README.md` → `readme.md`
+- `LICENSE.txt` → `license.txt`
+- `NOTICE.md` → `notice.md`
+- `COMPILING.txt` → `compiling.txt`
+- Removed: `CiScripts/`, `appveyor.yml`, `.github/`
 
-The `darkmod-engine/runtime/` directory replaces the old sibling `../darkmod`
-assumption. Both CMake and the MSVC output properties must point their game
-copy and executable output there. The legacy directory name `glprogs` stays
-inside the runtime unless the loader reference is changed and tested; the
-source folder can be renamed without changing runtime discovery.
+References in CMake, the Visual Studio projects/properties, the Maya import
+source, the local build inputs, and documentation were updated for these
+paths. `thirdparty/artefacts/` stays ignored and local; it moved with its
+parent directory.
 
-## Migration order
+## Scope of lowercase naming
 
-1. Keep a built, runnable baseline from the unmodified tree. The official dev
-   assets live only in ignored `runtime/`.
-2. Apply the product-boundary identity slice described in `NAMING.md`. Verify
-   a real build and smoke test while the path layout is still familiar.
-3. Move build metadata and fork-owned directories: `cmake`, `ci`, `scripts`,
-   `docs`, and the ignored directories. Update references.
-4. Move optional programs into `tools/upstream` and legacy code into the
-   audited locations. Do not delete dead candidates during a rename.
-5. Move the engine directories under `engine/` and shaders to `shaders/` in a
-   single mechanical change. Update CMake, MSVC includes/project files and
-   test paths; rebuild on every supported target.
-6. Only then simplify build files and delete audited dead files.
+The root is lowercase. Inside the tree, C++ files retain established
+mixed-case names such as `Game_local.cpp`, `RenderSystem_init.cpp`, and
+`TypeInfoGen.cpp`. Those names belong to classes and upstream history; many
+include statements are case-sensitive on Linux. Renaming them would be a
+separate, high-churn refactor, not a root cleanup.
 
-Do not interleave the mechanical move with behavior changes. A merge from
-upstream uses path-aware rename detection, but every upstream edit to a moved
-file can become a conflict. That is the cost of a truly own top-level tree.
-If maintaining cheap automatic merges becomes more valuable than the new
-path layout, stop after step 3: keep upstream's internal directories and
-adopt only lowercase root names and own branding.
-
-## Placement rules
-
-- Runtime data, downloaded dependencies, executables, generated `svnversion.h`,
-  and local user configuration are never committed.
-- Build/packaging utilities are not engine modules.
-- `glprogs/` content is data even though CMake does not compile it.
-- Test files and test support stay in the repository; they are not dead just
-  because a release binary does not load them.
-- Every deletion needs evidence and a clean build, not just an apparent lack
-  of search hits.
+New top-level entries should be lowercase and placed in an existing
+directory. New fork-owned root files should be lowercase except for the two
+tool conventions above. Generated files, downloaded dependencies, official
+assets, executables, and logs stay in ignored directories.

@@ -6,11 +6,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 
-option(TDM_THIRDPARTY_ARTEFACTS "Use prebuilt artefacts at ThirdParty/artefacts?" ON)
+option(TDM_THIRDPARTY_ARTEFACTS "Use prebuilt artefacts at thirdparty/artefacts?" ON)
 option(TDM_INSTALLER_FAST_DEBUG "Faster debug build: optimized libzipsync, disabled runtime checks" OFF)
 
 if(TDM_THIRDPARTY_ARTEFACTS)
-    include(../ThirdParty/use_artefacts.cmake)
+    include(../thirdparty/use_artefacts.cmake)
 endif()
 
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE) 

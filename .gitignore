@@ -9,7 +9,7 @@ build*/
 ipch/
 Darkmod.log
 
-ThirdParty/artefacts/
+thirdparty/artefacts/
 
 # Local game installation used to run and test darkmod. Never commit assets,
 # downloaded builds, logs, or configuration from this directory.

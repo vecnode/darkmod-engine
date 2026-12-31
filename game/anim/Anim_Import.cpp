@@ -20,7 +20,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 
 
 #include "../Game_local.h"
-#include "../../MayaImport/maya_main.h"
+#include "../../mayaimport/maya_main.h"
 
 /***********************************************************************
 
@@ -146,7 +146,7 @@ void idModelExport::LoadMayaDll( void ) {
 	exporterDLLEntry_t	dllEntry;
 	char				dllPath[ MAX_OSPATH ];
 
-	fileSystem->FindDLL( "MayaImport", dllPath, false );
+	fileSystem->FindDLL( "mayaimport", dllPath, false );
 	if ( !dllPath[ 0 ] ) {
 		return;
 	}
@@ -161,7 +161,7 @@ void idModelExport::LoadMayaDll( void ) {
 		HMODULE dll = LoadLibrary(win32DllPath);
 
 		if (dll == 0) {
-			gameLocal.Warning("Could not load MayaImport DLL: %s ", FormatGetLastError());
+			gameLocal.Warning("Could not load mayaimport DLL: %s ", FormatGetLastError());
 		}
 #endif
 		return;
@@ -209,7 +209,7 @@ bool idModelExport::ConvertMayaToMD5( void ) {
 
 	// check if our DLL got loaded
 	if ( initialized && !Maya_ConvertModel ) {
-		Maya_Error = "MayaImport dll not loaded.";
+		Maya_Error = "mayaimport dll not loaded.";
 		return false;
 	}
 
@@ -261,7 +261,7 @@ bool idModelExport::ConvertMayaToMD5( void ) {
 
 		// check if our DLL got loaded
 		if ( !Maya_ConvertModel ) {
-			Maya_Error = "Could not load MayaImport dll.";
+			Maya_Error = "Could not load mayaimport dll.";
 			return false;
 		}
 	}

@@ -1,0 +1,72 @@
+darkmod-engine build notes
+==========================
+
+The maintained quick-start is readme.md. This file is a short platform
+reference for developers.
+
+Both platforms build the CMake target "darkmod" and place the executable and
+shaders in the ignored runtime/ directory. Official development assets must
+already be in runtime/. Prebuilt third-party libraries belong in the ignored
+thirdparty/artefacts/ directory.
+
+
+Windows x64 (primary)
+---------------------
+
+Requirements: Git, Python 3 (for repository scripts), CMake 3.16+, Visual
+Studio 2022 with the Desktop development with C++ workload, and a Windows SDK.
+The optional MFC-based tools need the C++ MFC component; the runtime build
+below does not.
+
+From the repository root:
+
+  cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 -DWITH_TOOLS=OFF
+  cmake --build build/windows --config Release --parallel
+  cd runtime
+  .\darkmod.x64.exe
+
+Double-click scripts\run-windows.bat to configure, build, and start the game.
+Pass --build-only to that batch file to stop after the build.
+
+The third-party input for this tree is thirdparty/artefacts/windows_64 plus
+thirdparty/artefacts/tdm_deploy from upstream SVN r11443. It is ignored by Git.
+
+
+Linux x64
+---------
+
+Requirements: GCC or Clang with C++17, CMake 3.16+, make or Ninja, plus the
+development packages for OpenGL/X11/GLFW, OpenAL, and the other dependencies.
+On Ubuntu, typical packages include cmake, build-essential, mesa-common-dev,
+xorg-dev, libwayland-dev, libxkbcommon-dev, libopenal-dev, and pkg-config.
+Some distributions keep OpenGL/GLFW headers in additional packages; install
+what CMake reports as missing.
+
+Use the matching linux_64 + tdm_deploy third-party artifact set (ignored at
+thirdparty/artefacts/), and official runtime assets in runtime/. Then:
+
+  cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release -DWITH_TOOLS=OFF
+  cmake --build build/linux --parallel
+  cd runtime
+  ./darkmod.x64
+
+This working copy has so far been compiled and run only on Windows. The Linux
+command path is the upstream-supported one, but treat a first local Linux build
+as something to verify and report, not as already proven.
+
+
+macOS
+-----
+
+macOS is a target, not a supported build yet. The legacy Xcode tree was
+removed; the current UNIX CMake path links Linux/X11 libraries and is not a
+macOS build. See docs/engine/CROSS_PLATFORM.md for the work required.
+
+
+Revision stamp
+--------------
+
+Upstream's CMake asks svnversion for a revision and currently writes NOTFOUND
+in a plain Git checkout. This is harmless for building and running. The
+upstream history is still mapped by the git-svn-id commit trailers and the
+upstream-r11443 snapshot tag; the build-time Git stamp is a separate follow-up.

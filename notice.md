@@ -12,12 +12,12 @@ GitHub mirror of The Dark Mod source SVN repository.
 
 The upstream README, source code, licence, and other original files remain for
 attribution and provenance. Fork-specific additions, beginning with this
-notice and the files in `docs/engine/`, `scripts/`, the fork workflows, and
-the root README and AGENTS.md, are modifications made for this fork. Future
-fork commits record their own changes.
+notice and the files in `docs/engine/`, `scripts/`, and the root readme,
+agents instructions, and build launcher, are modifications made for this fork.
+Future fork commits record their own changes.
 
 Fork-specific additions are made available under the same GPLv3-or-later
-terms described in [LICENSE.txt](LICENSE.txt), subject to all of that file's
+terms described in [license.txt](license.txt), subject to all of that file's
 terms, notices, and third-party licences. Nothing in this notice replaces or
 limits those terms.
 

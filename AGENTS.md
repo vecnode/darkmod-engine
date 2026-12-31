@@ -19,7 +19,10 @@ changing code or repository configuration.
 - Upstream is **reference only**. Do not merge upstream branches into `main`,
   do not create or update pull requests to the upstream project, and do not
   push to `upstream`. Its push URL is deliberately `no_push`.
-- Do not restore the old mirror-update job or make a workflow write branches.
+- This repository has **no CI**. Do not add GitHub Actions, AppVeyor, or any
+  scheduled/timed workflow. Do not trigger or call upstream CI either. Run
+  builds and tests locally only when the owner asks, and report the results
+  without uploading them.
 - Use the read-only checker: `python scripts/check_upstream.py`. It reports
   commits since the snapshot tag and must not merge, cherry-pick, or push.
 - If the owner decides to take an upstream change, do it deliberately on a
@@ -28,7 +31,7 @@ changing code or repository configuration.
 
 ## Read before work
 
-- [README.md](README.md) for the verified build/run path.
+- [readme.md](readme.md) for the verified build/run path.
 - [docs/engine/ROOT_LAYOUT.md](docs/engine/ROOT_LAYOUT.md) for the fixed
   lowercase root contract and migration status.
 - [docs/engine/REPO_AUDIT.md](docs/engine/REPO_AUDIT.md) for what is needed and
@@ -57,7 +60,7 @@ changing code or repository configuration.
 
 - Official development assets belong in ignored `runtime/`. Never add them to
   Git, and never publish their files from `darkmod-engine`.
-- Prebuilt third-party libraries belong in ignored `ThirdParty/artefacts/`.
+- Prebuilt third-party libraries belong in ignored `thirdparty/artefacts/`.
   They are fetched from upstream's SVN, not from this repository.
 - `darkmod-assets` is a public **list-only** repository: package paths, sizes,
   entry counts, hashes, and set identifiers. It must contain no asset files
@@ -79,3 +82,7 @@ places `darkmod.x64.exe` and shaders in ignored `runtime/`.
 
 Run `python scripts/check_upstream.py` to see whether upstream has committed
 anything new; it is a report, not an instruction to merge.
+
+For the Windows double-click path use `scripts/run-windows.bat`. Local build
+and test runs never upload anything, and this repository deliberately has no
+hosted checks.

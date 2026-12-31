@@ -49,10 +49,9 @@ python scripts/check_upstream.py --since upstream-r11443
 python scripts/check_upstream.py --write-report reports/upstream.md
 ```
 
-The GitHub workflow `.github/workflows/upstream-check.yml` runs the same
-checker on a schedule and writes the report to the workflow summary. It runs
-with `contents: read`, has no write permission, and never changes a branch.
-It can also be run manually from the Actions tab.
+The checker is local-only. This repository has no GitHub Actions, AppVeyor,
+scheduled jobs, or other CI. Run it only when you want the report; it does not
+call or trigger any upstream automation and uploads nothing.
 
 ## If you decide to take a change
 

@@ -122,4 +122,4 @@ class TdmDepends(ConanFile):
             self.folders.build = "ignored"
             msbuild = MSBuild(self)
             msbuild.platform = {'x86': 'Win32', 'x86_64': 'x64'}[str(self.settings.arch)]
-            msbuild.build(path.abspath(path.join(self.recipe_folder, "..", "TheDarkMod.sln")))
+            msbuild.build(path.abspath(path.join(self.recipe_folder, "..", "darkmod.sln")))

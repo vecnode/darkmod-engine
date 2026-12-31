@@ -874,7 +874,7 @@ useful.
 
 libjpeg
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/libjpeg/*
+thirdparty/artefacts/libjpeg/*
 
 This software is copyright (C) 1991-2018, Thomas G. Lane, Guido Vollbeding.
 All Rights Reserved except as specified below.
@@ -914,7 +914,7 @@ assumed by the product vendor.
 
 libpng
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/libpng/*
+thirdparty/artefacts/libpng/*
 
 Copyright (c) 1998-2002,2004,2006-2017 Glenn Randers-Pehrson
 (Version 0.96 Copyright (c) 1996, 1997 Andreas Dilger)
@@ -951,8 +951,8 @@ appreciated.
 
 libvorbis & libogg
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/vorbis/*
-ThirdParty/artefacts/ogg/*
+thirdparty/artefacts/vorbis/*
+thirdparty/artefacts/ogg/*
 
 Copyright (c) 2002-2018 Xiph.org Foundation
 
@@ -986,7 +986,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 OpenAL Soft
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/openal/*
+thirdparty/artefacts/openal/*
 
 OpenAL Soft is an LGPL-licensed, cross-platform, software implementation
 of the OpenAL 3D audio API. It's forked from the open-sourced Windows version
@@ -1000,7 +1000,7 @@ It also facilitates streaming audio, multi-channel buffers, and audio capture.
 
 alsa-lib
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/libalsa/*
+thirdparty/artefacts/libalsa/*
 
 This library is free software; you can redistribute it and/or modify
 it under the terms of the GNU Lesser General Public License as
@@ -1015,7 +1015,7 @@ GNU Lesser General Public License for more details.
 
 FFmpeg
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/ffmpeg/*
+thirdparty/artefacts/ffmpeg/*
 
 FFmpeg is free software; you can redistribute it and/or
 modify it under the terms of the GNU Lesser General Public
@@ -1030,7 +1030,7 @@ Lesser General Public License for more details.
 
 libcurl
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/libcurl/*
+thirdparty/artefacts/libcurl/*
 
 Copyright (c) 1996 - 2019, Daniel Stenberg, daniel@haxx.se, and many contributors, see the THANKS file.
 All rights reserved.
@@ -1051,7 +1051,7 @@ authorization of the copyright holder.
 
 mbed TLS
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/mbedtls/*
+thirdparty/artefacts/mbedtls/*
 
 Copyright (C) 2006-2015, ARM Limited, All Rights Reserved
 SPDX-License-Identifier: Apache-2.0
@@ -1071,7 +1071,7 @@ limitations under the License.
 
 zlib & minizip
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/zlib/*
+thirdparty/artefacts/zlib/*
 
 zlib.h -- interface of the 'zlib' general purpose compression library
 version 1.2.11, January 15th, 2017
@@ -1114,7 +1114,7 @@ Condition of use and distribution are the same than zlib.
 
 pugixml
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/pugixml/*
+thirdparty/artefacts/pugixml/*
 
 Copyright (c) 2006-2018 Arseny Kapoulkine
 
@@ -1144,7 +1144,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 tinyformat
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/tinyformat/*
+thirdparty/artefacts/tinyformat/*
 
 Copyright (C) 2011, Chris Foster [chris42f (at) gmail (d0t) com]
 
@@ -1175,7 +1175,7 @@ DEALINGS IN THE SOFTWARE.
 
 doctest
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/doctest/*
+thirdparty/artefacts/doctest/*
 
 Copyright (c) 2016-2018 Viktor Kirilov
 
@@ -1248,7 +1248,7 @@ Source: https://github.com/B-Con/crypto-algorithms
 
 BLAKE2
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/BLAKE2/*
+thirdparty/artefacts/BLAKE2/*
 
 BLAKE2 reference source code package - reference C implementations
 
@@ -1266,7 +1266,7 @@ https://blake2.net.
 
 FLTK
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/fltk/*
+thirdparty/artefacts/fltk/*
 
 The FLTK library and included programs are provided under the terms
 of the GNU Library General Public License (LGPL) with the several
@@ -1274,12 +1274,12 @@ exceptions.
 
 GNU LIBRARY GENERAL PUBLIC LICENSE Version 2, June 1991
 
-(See full text in ThirdParty/artefacts/fltk/licenses/COPYING)
+(See full text in thirdparty/artefacts/fltk/licenses/COPYING)
 
 
 GLFW
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/glfw/*
+thirdparty/artefacts/glfw/*
 
 Copyright (c) 2002-2006 Marcus Geelnard
 
@@ -1307,7 +1307,7 @@ freely, subject to the following restrictions:
 
 Tracy
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/tracy/*    (except libbacktrace)
+thirdparty/artefacts/tracy/*    (except libbacktrace)
 
 Tracy Profiler (https://github.com/wolfpld/tracy) is licensed under the
 3-clause BSD license.
@@ -1340,7 +1340,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 libbacktrace
 ---------------------------------------------------------------------------
-ThirdParty/artefacts/tracy/*/libbacktrace
+thirdparty/artefacts/tracy/*/libbacktrace
 
 # Copyright (C) 2012-2016 Free Software Foundation, Inc.
 

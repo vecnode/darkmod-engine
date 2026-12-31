@@ -17,7 +17,7 @@ elseif(MSVC)
 	set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 endif()
 
-option(TDM_THIRDPARTY_ARTEFACTS "Use prebuilt artefacts at ThirdParty/artefacts?" ON)
+option(TDM_THIRDPARTY_ARTEFACTS "Use prebuilt artefacts at thirdparty/artefacts?" ON)
 
 # find ordinary cmake includes
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/sys/cmake")
@@ -32,7 +32,7 @@ project(darkmod)
 # note: must be after project: https://gitlab.kitware.com/cmake/cmake/-/issues/14983
 check_pie_supported()
 if(TDM_THIRDPARTY_ARTEFACTS)
-	include(ThirdParty/use_artefacts.cmake)
+	include(thirdparty/use_artefacts.cmake)
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
