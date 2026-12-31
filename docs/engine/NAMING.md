@@ -1,8 +1,8 @@
 # darkmod naming
 
-Status: naming contract for the fork. The first product-boundary slice is on
-`feat/darkmod-identity`, pending a full build and smoke test; this does not
-claim that every identifier has already been renamed.
+Status: naming contract for the fork. The first product-boundary slice is
+merged on `main`; the Windows x64 Release build and launch smoke test passed.
+This does not claim that every identifier has already been renamed.
 
 The fork's engine is called **`darkmod`**, all lowercase, not `TheDarkMod`,
 `The Dark Mod`, or `thedarkmod`. The name is used for the project's own

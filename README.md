@@ -19,6 +19,8 @@ Xcode-era source was removed from the tree.
 - Imported upstream snapshot: tag `upstream-r11443`, SVN r11443
 - Official development runtime: local, ignored `runtime/` (`dev17649-11412`)
 - Build output: ignored `build/`
+- Cleanup applied: 85 dead or off-platform files removed from the original tree
+- Windows x64 Release: built, linked, and launch-smoke-tested
 - Engine architecture work: see [docs/engine](docs/engine)
 
 Upstream is now a **read-only reference**, not a branch to keep merged. There
