@@ -70,7 +70,9 @@ testable. Local official development assets belong only in ignored `runtime/`.
 - [Repository audit](docs/engine/REPO_AUDIT.md) - what is needed, what is
   optional, and the evidence-backed dead-file candidates.
 - [Assets plan](docs/engine/ASSETS_PLAN.md) - local official dev assets in the
-  ignored `runtime/`, plus the public `darkmod-assets` list-only repository.
+  ignored `runtime/`, plus the public
+  [darkmod-assets](https://github.com/vecnode/darkmod-assets) list-only
+  repository.
 
 ## Licensing
 
