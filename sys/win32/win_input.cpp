@@ -757,23 +757,12 @@ Called every frame, even if not generating commands
 ==================
 */
 void IN_Frame( void ) {
-	bool	shouldGrab = true;
-
-	if ( !win32.in_mouse.GetBool() ) {
-		shouldGrab = false;
-	}
-	// if fullscreen, we always want the mouse
-	if ( !win32.cdsFullscreen ) {
-		if ( win32.mouseReleased ) {
-			shouldGrab = false;
-		}
-		if ( win32.movingWindow ) {
-			shouldGrab = false;
-		}
-		if ( !win32.activeApp ) {
-			shouldGrab = false;
-		}
-	}
+	// Relative input is granted by the gameplay/UI layer. A fullscreen
+	// window does not imply capture, and activation alone must not capture.
+	bool shouldGrab = win32.in_mouse.GetBool()
+		&& win32.activeApp
+		&& !win32.movingWindow
+		&& !win32.mouseReleased;
 
 	if ( shouldGrab != win32.mouseGrabbed ) {
 		if ( win32.mouseGrabbed ) {
@@ -1038,8 +1027,19 @@ int Sys_PollMouseInputEvents( void ) {
         return 0;
 	}
 
-	// duzenko #4403 - prevent cursor from leaving the window
-	SetCursorPos(win32.win_xpos.GetInteger() + glConfig.vidWidth / 2, win32.win_ypos.GetInteger() + glConfig.vidHeight / 2);
+	// duzenko #4403 - prevent cursor from leaving the window while captured.
+	// Keep the hidden relative-input pointer inside the real client area.
+	// The centre is derived from the client rectangle in screen coordinates;
+	// outer-window position plus client size is not a valid cursor position.
+	RECT clientRect;
+	if ( ::GetClientRect( win32.hWnd, &clientRect ) ) {
+		POINT center;
+		center.x = ( clientRect.left + clientRect.right ) / 2;
+		center.y = ( clientRect.top + clientRect.bottom ) / 2;
+		if ( ::ClientToScreen( win32.hWnd, &center ) ) {
+			::SetCursorPos( center.x, center.y );
+		}
+	}
 
 	Sys_QueMouseEvents( dwElements );
 

@@ -260,7 +260,8 @@ typedef enum {
 	SE_MOUSE,				// evValue and evValue2 are reletive signed x / y moves
 	SE_PAD_BUTTON,			// evValue is a button code, evValue2 is the down flag
 	SE_PAD_AXIS,			// evValue is an axis number and evValue2 is the current state (-127 to 127)
-	SE_CONSOLE				// evPtr is a char*, from typing something at a non-game console
+	SE_CONSOLE,				// evPtr is a char*, from typing something at a non-game console
+	SE_MOUSE_ABS			// evValue and evValue2 are absolute client x / y
 } sysEventType_t;
 
 typedef enum {
@@ -392,9 +393,9 @@ int				Sys_PollMouseInputEvents( void );
 int				Sys_ReturnMouseInputEvent( const int n, int &action, int &value );
 void			Sys_EndMouseInputEvents( void );
 
-// when the console is down, or the game is about to perform a lengthy
-// operation like map loading, the system can release the mouse cursor
-// when in windowed mode
+// Release the relative gameplay pointer for a UI surface or a lengthy
+// operation. Recapture is decided by the gameplay/UI layer, not by window
+// activation or display mode alone.
 void			Sys_GrabMouseCursor( bool grabIt );
 //stgatilov #4768: apply OS adjustments to raw mouse cursor movement (for one frame)
 //in case of Windows: sensitivity + acceleration from Control Panel, DPI scaling

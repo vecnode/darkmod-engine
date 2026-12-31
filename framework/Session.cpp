@@ -2762,13 +2762,12 @@ void idSessionLocal::Frame() {
 		return;
 	}
 
-	// if the console is down, we don't need to hold
-	// the mouse cursor
-	if ( console->Active() || com_editorActive ) {
-		Sys_GrabMouseCursor( false );
-	} else {
-		Sys_GrabMouseCursor( true );
-	}
+	// Only an active gameplay view owns the pointer in relative mode. Menus,
+	// the console, loading and tools use the ordinary desktop pointer. This is
+	// independent of whether the window is windowed or fullscreen.
+	const bool gameplayOwnsPointer = mapSpawned && !guiActive && !guiTest;
+	const bool allowRelativeInput = gameplayOwnsPointer && !console->Active() && !com_editorActive;
+	Sys_GrabMouseCursor( allowRelativeInput );
 	
 	//nbohr1more: disable SMP for debug render tools
 	if (

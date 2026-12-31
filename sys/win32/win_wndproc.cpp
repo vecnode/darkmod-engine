@@ -290,7 +290,6 @@ LONG WINAPI MainWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 				if ( win32.activeApp ) {
 					idKeyInput::ClearStates();
 					com_editorActive = false;
-					Sys_GrabMouseCursor( true );
 				}
 
 				if ( fActive == WA_INACTIVE ) {
@@ -398,11 +397,44 @@ LONG WINAPI MainWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 			WIN_Sizing(wParam, (RECT *)lParam);
 			break;
 
+		case WM_LBUTTONDOWN:
+		case WM_LBUTTONUP:
+			if ( !win32.mouseGrabbed ) {
+				Sys_QueEvent( win32.sysMsgTime, SE_KEY, K_MOUSE1, uMsg == WM_LBUTTONDOWN, 0, NULL );
+			}
+			break;
+
 		case WM_RBUTTONDOWN:
 		case WM_RBUTTONUP:
+			if ( !win32.mouseGrabbed ) {
+				Sys_QueEvent( win32.sysMsgTime, SE_KEY, K_MOUSE2, uMsg == WM_RBUTTONDOWN, 0, NULL );
+			}
+			break;
+
 		case WM_MBUTTONDOWN:
 		case WM_MBUTTONUP:
+			if ( !win32.mouseGrabbed ) {
+				Sys_QueEvent( win32.sysMsgTime, SE_KEY, K_MOUSE3, uMsg == WM_MBUTTONDOWN, 0, NULL );
+			}
+			break;
+
+		case WM_XBUTTONDOWN:
+		case WM_XBUTTONUP: {
+			int key = HIWORD( wParam ) == XBUTTON2 ? K_MOUSE5 : K_MOUSE4;
+			if ( !win32.mouseGrabbed ) {
+				Sys_QueEvent( win32.sysMsgTime, SE_KEY, key, uMsg == WM_XBUTTONDOWN, 0, NULL );
+			}
+			break;
+		}
+
 		case WM_MOUSEMOVE: {
+			// Relative input is owned by DirectInput while captured. Otherwise
+			// pass the ordinary desktop cursor position to the GUI.
+			if ( !win32.mouseGrabbed ) {
+				int x = (short)LOWORD( lParam );
+				int y = (short)HIWORD( lParam );
+				Sys_QueEvent( win32.sysMsgTime, SE_MOUSE_ABS, x, y, 0, NULL );
+			}
 			break;
 		}
 		case WM_MOUSEWHEEL: {

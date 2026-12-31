@@ -378,6 +378,35 @@ const char *idUserInterfaceLocal::HandleEvent( const sysEvent_t *event, int _tim
 
 	// FIXME: dhewm3 has lots of changes here, not all for anchored guis, figure out what's needed
 
+	// A normal, uncaptured pointer is delivered as client coordinates. Convert
+	// it to the cursor space used by the existing GUI code before routing it.
+	if ( event->evType == SE_MOUSE_ABS ) {
+		sysEvent_t absoluteEvent = *event;
+		float x = (float)event->evValue;
+		float y = (float)event->evValue2;
+
+		if ( !desktop || (desktop->GetFlags() & WIN_MENUGUI) ) {
+			float w = renderSystem->GetScreenWidth();
+			float h = renderSystem->GetScreenHeight();
+			if ( w <= 0.0f || h <= 0.0f ) {
+				w = 640.0f;
+				h = 480.0f;
+			}
+			x *= 640.0f / w;
+			y *= 480.0f / h;
+		}
+
+		cursorX = x;
+		cursorY = y;
+
+		// Route the zero-delta move through the existing hover and capture code
+		// now that the absolute cursor position has been applied.
+		absoluteEvent.evType = SE_MOUSE;
+		absoluteEvent.evValue = 0;
+		absoluteEvent.evValue2 = 0;
+		event = &absoluteEvent;
+	}
+
 	if ( event->evType == SE_MOUSE ) {
 		//stgatilov #4768: taken from dhewm3
 		if (!desktop || (desktop->GetFlags() & WIN_MENUGUI)) {
