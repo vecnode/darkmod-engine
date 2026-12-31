@@ -12,9 +12,9 @@ GitHub mirror of The Dark Mod source SVN repository.
 
 The upstream README, source code, licence, and other original files remain for
 attribution and provenance. Fork-specific additions, beginning with this
-notice and the files in `docs/engine/`, `scripts/sync_upstream.py`, the
-`fork-upstream-watch` workflow, and the root README, are modifications made
-for this fork. Future fork commits record their own changes.
+notice and the files in `docs/engine/`, `scripts/`, the fork workflows, and
+the root README and AGENTS.md, are modifications made for this fork. Future
+fork commits record their own changes.
 
 Fork-specific additions are made available under the same GPLv3-or-later
 terms described in [LICENSE.txt](LICENSE.txt), subject to all of that file's

@@ -43,7 +43,8 @@ darkmod-engine/
 ├── CMakeLists.txt         CMake's required root filename
 ├── LICENSE.txt            upstream licence, unchanged
 ├── NOTICE.md              fork provenance
-└── README.md              fork entry point
+├── README.md              fork entry point and build guide
+└── AGENTS.md              rules for agents and contributors
 ```
 
 `darkmod.sln` and the main Visual Studio project belong at the root during the
