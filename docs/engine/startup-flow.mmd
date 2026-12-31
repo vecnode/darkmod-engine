@@ -1,0 +1,18 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Segoe UI, Arial, sans-serif","fontSize":"17px"},"flowchart":{"nodeSpacing":34,"rankSpacing":38,"curve":"linear"}}}%%
+flowchart TD
+    boot["WinMain<br/>common->Init"] --> init["InitGame<br/>files, config, window, UI"]
+    init --> dll["Load game DLL + session<br/>scan missions, build menu"]
+    dll --> menu["Main menu<br/>not in game"]
+    menu -->|New Mission| select["Mission list"]
+    select -->|Select Mission| restart["Write currentfm.txt<br/>reloadEngine menu"]
+    restart --> init
+    menu -->|Start Mission| pregame["Pre-game screens<br/>briefing video, briefing<br/>difficulty, shop"]
+    pregame --> start["START_GAME<br/>queue map command"]
+    start --> loading["Loading screen<br/>ExecuteMapChange"]
+    loading --> gameplay["Gameplay<br/>mapSpawned = true"]
+    classDef enter fill:#f1f5f9,stroke:#475569,color:#0f172a,stroke-width:1.5px
+    classDef ui fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b,stroke-width:1.5px
+    classDef running fill:#dcfce7,stroke:#15803d,color:#14532d,stroke-width:1.5px
+    class boot,init,dll enter
+    class menu,select,restart,pregame,start ui
+    class loading,gameplay running

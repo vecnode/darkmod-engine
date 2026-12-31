@@ -22,19 +22,9 @@ reaches `idSessionLocal::ExecuteMapChange`, which shows the loading screen,
 loads the render world and game entities, spawns the player and sets
 `mapSpawned = true`.
 
-```mermaid
-flowchart TD
-    boot["WinMain -> common->Init"] --> init["InitGame<br/>files, config, window, UI"]
-    init --> dll["Load game DLL + session<br/>scan missions; build main menu"]
-    dll --> menu["Main menu<br/>MAINMENU_NOTINGAME"]
-    menu -->|New Mission| select["Mission list<br/>MOD_SELECT"]
-    select -->|Select Mission| restart["Write currentfm.txt<br/>reloadEngine menu"]
-    restart --> init
-    menu -->|Start Mission| pregame["Skippable pre-game chain<br/>briefing video -> briefing -> difficulty -> shop"]
-    pregame --> start["START_GAME<br/>queue map command"]
-    start --> loading["Loading screen<br/>ExecuteMapChange"]
-    loading --> play["Gameplay<br/>mapSpawned = true"]
-```
+![Startup to gameplay in darkmod 0.1.0](startup-flow.png)
+
+The editable Mermaid source is [startup-flow.mmd](startup-flow.mmd).
 
 ## Screen by screen
 
