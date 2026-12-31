@@ -53,7 +53,7 @@ Its initial form is intentionally small:
 
 ```text
 darkmod-assets\
-  README.md
+  readme.md
   assets.csv
 ```
 
@@ -72,7 +72,7 @@ credits, contributor histories, or other personal information. The list is
 about assets, not people. No binary asset, extracted art, map, sound, mission
 archive, or configuration file is published there.
 
-The README should say plainly that the repository is an inventory only, that
+The readme should say plainly that the repository is an inventory only, that
 the asset files remain governed by their official upstream terms, and that
 the list is not a relicense. A factual list of names and sizes is not a
 substitute for any attribution or other obligation that applies to the assets
