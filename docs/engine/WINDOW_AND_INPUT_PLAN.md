@@ -24,7 +24,8 @@ than a consequence of window activation:
 - When a windowed drag-resize ends, the new client size is stored in
   `r_customWidth`/`r_customHeight` so it becomes the next windowed start size.
   Fullscreen and maximised sizes are not recorded. The local ignored config
-  has been set to the measured resized client area, 1852x1042.
+  was first set to the measured resized client area, 1852x1042, and then
+  changed to the requested standard Full HD windowed size, 1920x1080.
 
 The Windows Release build succeeded. A Release launch showed the native
 title bar; during that smoke session the window was resized and a mission
