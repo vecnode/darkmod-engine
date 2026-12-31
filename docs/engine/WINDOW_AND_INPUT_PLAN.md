@@ -1,9 +1,31 @@
 # Window, title bar and mouse-capture plan
 
-Status: **diagnosis and proposal only**, made after tag `0.1.0`. No window or
-input code is changed by this branch. The evidence is from the source plus
-the working copy's ignored local configuration; it has not been re-tested by
-launching the game for this proposal.
+Status: **Phase 1 implemented** on `fix/windowed-pointer` after tag `0.1.0`.
+The original diagnosis came from the source plus the working copy's ignored
+local configuration. Phases 2-4 remain proposals in this document.
+
+## Implemented in the first fix
+
+The current branch makes relative capture an explicit gameplay decision rather
+than a consequence of window activation:
+
+- [Session.cpp](../../framework/Session.cpp) requests relative input only when a
+  map is spawned and no menu, GUI test, console or editor is active.
+- `WM_ACTIVATE` no longer requests capture. `IN_Frame` applies the same focus
+  rule in windowed and fullscreen modes.
+- While the pointer is not captured, the window procedure sends ordinary
+  client-coordinate movement and mouse-button events. The UI converts that to
+  its 640x480 cursor space; the menu sensitivity path is bypassed for the
+  ordinary pointer.
+- While captured for gameplay, DirectInput still supplies relative motion and
+  buttons. Its recentering now uses the real client centre in screen
+  coordinates.
+
+The Windows Release build succeeded. A Release launch showed the native
+title bar; during that smoke session the window was resized and a mission
+reached gameplay without an error. System-pointer automation was unavailable,
+so a controlled title-bar click/drag and the full gameplay-input matrix were
+not machine-tested. Phases 2-4 below are still open.
 
 ## The finding
 
