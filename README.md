@@ -54,13 +54,23 @@ Upstream's CMake version stamp calls `svnversion`; a plain Git checkout does
 not provide a reliable SVN stamp. Replacing that build-time stamp is a known
 fork follow-up.
 
+Fork direction: the own engine name is `darkmod`. The fixed lowercase root
+layout has been specified but not applied yet; the current source tree is
+still the upstream layout while the baseline is being made buildable and
+testable. Local official development assets belong only in ignored `runtime/`.
+
 ## Planning documents
 
 - [Upstream sync](docs/engine/UPSTREAM_SYNC.md) - branch rules, recovery, and
   how to integrate and review an upstream update.
-- [Game content plan](docs/engine/CONTENT_PLAN.md) - the proposed separate
-  local content repository for maps, art, audio, and missions, and the review
-  gate for anything that may later become engine source.
+- [Naming](docs/engine/NAMING.md) - the `darkmod` identity and the staged
+  product-boundary rename.
+- [Root layout](docs/engine/ROOT_LAYOUT.md) - the fixed lowercase target
+  structure, mapping from the current tree, and migration order.
+- [Repository audit](docs/engine/REPO_AUDIT.md) - what is needed, what is
+  optional, and the evidence-backed dead-file candidates.
+- [Assets plan](docs/engine/ASSETS_PLAN.md) - local official dev assets in the
+  ignored `runtime/`, plus the public `darkmod-assets` list-only repository.
 
 ## Licensing
 
