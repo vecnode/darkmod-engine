@@ -2,7 +2,7 @@
 
 ![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4?style=flat-square&logo=windows11&logoColor=white)
 ![Linux x64](https://img.shields.io/badge/platform-Linux%20x64-FCC624?style=flat-square&logo=linux&logoColor=black)
-![macOS legacy](https://img.shields.io/badge/platform-macOS%20legacy-8E8E93?style=flat-square&logo=apple&logoColor=white)
+![CMake](https://img.shields.io/badge/build-CMake%203.16%2B-064F8C?style=flat-square&logo=cmake&logoColor=white)
 
 `darkmod-engine` is my independent, diverging game-engine codebase built from
 The Dark Mod source (id Tech 4 lineage). The engine's own name and built
@@ -10,8 +10,8 @@ executable are **darkmod**. It is not an official The Dark Mod release or an
 upstream contribution project.
 
 Windows x64 is the primary development and verified target. Linux x64 is the
-other supported CMake target; macOS source in the tree is legacy and not an
-active build target.
+other supported CMake target. macOS is not an active target; the obsolete
+Xcode-era source was removed from the tree.
 
 ## Current state
 
@@ -51,6 +51,11 @@ build tools** component. The runtime-only build below does not need MFC.
 
 The working copy was verified with Visual Studio 2022 Build Tools 17.14,
 MSVC 19.44, Windows SDK 10.0.26100, and CMake 3.28.
+
+The Windows x64 Release build was launched on 2026-12-31. The process stayed
+responsive with the window title `darkmod 2.15/64`, loaded its local runtime,
+and created `Darkmod.cfg` and `Darkmod.log`. That is a launch smoke test, not a
+full gameplay or mission test.
 
 ### 2. Get the source and its ignored inputs
 
@@ -122,8 +127,8 @@ official runtime assets. Upstream's default is GCC with C++17 and CMake 3.16+.
 Linux is a maintained target in the shared CMake code, but this working copy
 has so far been compiled and run on Windows only.
 
-macOS is not an active target. The old Xcode/source tree is retained only as
-legacy material; do not treat it as a working cross-platform build.
+macOS is not an active target and its obsolete Xcode-era source has been
+removed. Do not treat macOS as a working build.
 
 ## Repository map
 

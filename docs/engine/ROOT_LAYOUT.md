@@ -50,8 +50,8 @@ darkmod-engine/
 `darkmod.sln` and the main Visual Studio project belong at the root during the
 transition, renamed from their upstream names only after the project
 references are updated. They are build-system files, not another source
-directory. Old macOS project files are not part of the target; see the
-repository audit.
+directory. Old macOS project files are not part of the target and have been
+removed; see the repository audit.
 
 ## Mapping from today
 

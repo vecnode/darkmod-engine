@@ -138,9 +138,6 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 // sound engine
 #include "sound/sound.h"
 
-// asynchronous networking
-#include "framework/async/NetworkSystem.h"
-
 // user interfaces
 #include "ui/ListGUI.h"
 #include "ui/UserInterface.h"
@@ -165,9 +162,6 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "framework/Console.h"
 #include "framework/DemoFile.h"
 #include "framework/Session.h"
-
-// asynchronous networking
-#include "framework/async/AsyncNetwork.h"
 
 // Compilers for map, model, video etc. processing.
 #include "tools/compilers/compiler_public.h"

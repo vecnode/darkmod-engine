@@ -1,99 +1,90 @@
-# Repository audit: what is needed, what is not
+# Repository audit: cleaned tree
 
 Baseline audited: upstream commit `95f060e60`, SVN r11443, on 2026-12-31.
-The upstream baseline has **1,883 tracked files**. Fork-owned documentation,
-scripts, and the CI workflow are additional and are not part of this count.
+The upstream baseline had **1,883 tracked files**. On 2026-12-31, **85
+obsolete or dead files were removed** from the divergent fork; see the
+cleanup log below. The remaining baseline paths are the live engine, optional
+tools and data, and disabled debug code that has not yet been retired.
 
-This is a static audit, not a compiler-verified dead-code proof. It compares
-the tracked tree with the paths the Windows and Linux CMake configurations
-select, then checks obvious references with `git grep`. An apparent candidate
-stays in Git until its dependencies are understood and a clean build passes.
+This audit is evidence-based but not a formal proof. It combines the tracked
+tree, CMake source selection, Visual Studio project membership, and reference
+checks with `git grep`. The Windows x64 runtime build was re-run successfully
+after the cleanup.
 
-## Rough inventory
+## Removed on 2026-12-31
 
-Using CMake's source extensions and its Windows `WITH_TOOLS=ON` and Linux
-`WITH_TOOLS=OFF` default selections, the union is about **1,365 tracked files**
-that are included in at least one standard CMake build graph. That is a broad
-developer union, not the minimum runtime. It includes headers and optional
-engine tools.
+These files were not part of either supported default CMake build and had no
+live caller. Their removal also removes their old build-list entries and, for
+`framework/async`, two unused debugger includes.
 
-The remaining tracked paths are mostly one of:
-
-- runtime data: 93 shader files under `glprogs/` (not C++-compiled, but copied
-  by the build and required to run);
-- build metadata and helper scripts;
-- dependency recipes, patches, and optional third-party build inputs under
-  `ThirdParty/`;
-- two separate upstream programs, `tdm_installer` (94 files) and `tdm_package`
-  (26 files);
-- optional/legacy code and resources not selected by the default CMake build;
-- platform resources, licences, docs, and the fork-owned files.
-
-The count is only a navigation aid. A file can be essential at runtime without
-being a C++ translation unit, and a file can sit in a default source glob
-without being referenced.
-
-## Strong dead-code candidates
-
-These have explicit evidence in the current tree. They are candidates to
-remove from the fork after the baseline build, not an instruction to delete
-them blindly.
-
-| Candidate | Files | Evidence / caution |
+| Removed group | Files | Reason |
 |---|---:|---|
-| `framework/async/` | 12 | CMake labels it dead code and removes it from the source list. Two debugger headers still include its headers, so those includes or the debugger path must be untangled first. |
-| `game/Game_network.cpp`, `game/MultiplayerGame.cpp`, `game/gamesys/Callbacks.cpp` | 3 | Explicitly excluded from CMake source lists. Mostly inherited multiplayer paths; check class declarations before removal. |
-| `game/gamesys/TypeInfo.cpp`, `game/gamesys/TypeInfo_GenHelper.cpp` | 2 | Explicitly excluded. The optional `ID_USE_TYPEINFO` generator path is disabled by default. The public TypeInfo API/header is still referenced elsewhere, so do not mistake those references for dead declarations. |
-| `idlib/math/Simd_AltiVec.cpp` | 1 | Explicitly excluded; legacy PowerPC/Altivec path. |
-| `sys/win32/win_gamma.cpp` | 1 | Explicitly excluded legacy Windows gamma path. |
-| `sys/msvc/properties/unused/` | 6 | Directory is named `unused`; no project references found. Deleted with history if no manual project uses it. |
-| `sys/stub/` | 4 | No build inclusion or references outside the directory found. Likely an old porting stub. |
-| `sys/osx/` | 53 | Pre-modern Xcode/Doom3-era tree, excluded from CMake and not covered by the supported build. It includes macOS-only source and resources. Archive or delete only if macOS support is definitively out of scope. |
-| `tools/edit_stub.cpp`, `tools/decl/DialogEntityDefEditor.cpp`, `tools/common/RenderBumpFlatDialog.cpp` | 3 | Removed by the tools CMake configuration and not present in the no-tools graph. |
-| `sys/linux/dedicated.cpp`, `sys/linux/test_scheduler.c`, `sys/posix/platform_osx.cpp` | 3 | Explicitly removed from the Linux source list; legacy/dedicated/platform leftovers. |
+| `framework/async/` | 12 | CMake had explicitly removed it as dead code. Only two debugger headers still included it, and neither used its types; those includes were removed too. |
+| `game/Game_network.cpp`, `game/MultiplayerGame.cpp` | 2 | Inherited multiplayer implementation explicitly excluded from both CMake and the Visual Studio project. No includes or call sites remained. |
+| `idlib/math/Simd_AltiVec.cpp` | 1 | Obsolete PowerPC/Altivec SIMD implementation, explicitly excluded. |
+| `sys/win32/win_gamma.cpp` | 1 | Obsolete, explicitly excluded Windows gamma implementation. |
+| `sys/linux/dedicated.cpp`, `sys/linux/test_scheduler.c`, `sys/posix/platform_osx.cpp` | 3 | Explicitly removed from the Linux source list; obsolete dedicated/platform leftovers. |
+| `tools/edit_stub.cpp`, `tools/decl/DialogEntityDefEditor.cpp`, `tools/common/RenderBumpFlatDialog.cpp` | 3 | Explicitly excluded from both tools configurations and not in the Visual Studio project. |
+| `sys/msvc/properties/unused/` | 6 | Directory marked `unused`, no references in any project. |
+| `sys/stub/` | 4 | No build inclusion and no references outside the directory; old porting stub. |
+| `sys/osx/` | 53 | Obsolete Xcode/Doom3-era macOS tree, outside CMake and the supported platforms. macOS is not an active target. Git history retains it. |
+| **Total** | **85** | All deletions are in one reviewed commit; the Release runtime build still links. |
 
-That is at most about **88** files in the table, and several are coupled to
-headers still in use. It is not 88 immediately safe deletions. The smaller
-high-confidence core is the group CMake itself blacklists plus the `unused`
-property sheets; the old macOS tree is the largest archive decision.
+No test, optional tool that builds and runs, third-party recipe, installer, or
+packager was deleted merely for being outside the minimal runtime.
 
-## Not dead, but not needed for a minimal game run
+## A correction: `game/gamesys/Callbacks.cpp` is live
 
-| Area | Why it is there | Decision needed |
+An earlier version of this audit listed `game/gamesys/Callbacks.cpp` as a dead
+candidate because CMake excludes it from its standalone source list. That was
+wrong. `game/gamesys/Class.cpp` deliberately does:
+
+```cpp
+// generated file - see CREATE_EVENT_CODE
+#include "Callbacks.cpp"
+```
+
+It is generated event-dispatch code compiled as part of `Class.cpp`. CMake
+must not compile it a second time, but the file is required. It was kept, and
+its CMake exclusion now carries a comment explaining why.
+
+## Remaining excluded code: optional debugging
+
+`game/gamesys/TypeInfo.cpp` and `game/gamesys/TypeInfo_GenHelper.cpp` are
+still excluded. They belong to the optional `ID_USE_TYPEINFO` debugging path,
+which is disabled by default in `framework/BuildDefines.h`. The related
+`TypeInfo/` generator (3 files) and `TypeInfo.h` API are also still present.
+The header is referenced by live source, and the generator is useful if that
+debugging path is ever revived. This group is not dead enough to delete
+without also removing or refactoring the debug feature; that is a product
+decision, not a file-cleanup step.
+
+## Not dead, but optional
+
+| Area | Why it remains | Use / decision |
 |---|---|---|
-| `tools/` | Optional editor/importer/compiler utilities. Windows turns tools on by default with MFC; Linux's default CMake build turns them off. | Keep for engine development; consider excluding from a runtime-only build. |
-| `ThirdParty/` | Build recipes, patches, and profiles for dependencies. The downloaded `artefacts/` directory is intentionally absent and ignored. | Needed only to build or rebuild dependencies from source. Do not classify as dead. |
-| `tests/` | Test support included in build graphs. | Keep; tests are maintenance infrastructure. |
-| `tdm_installer/` | Standalone official game installer/updater with its own CMake project. | Not needed by the engine binary. Move to an upstream-tools area or archive if the fork does not ship the official installer. |
-| `tdm_package/` | Standalone upstream release packager. | Same decision as the installer. |
-| `appveyor.yml`, `CiScripts/` | Upstream Windows CI/build automation. | Not used by this fork's GitHub Actions, but not dead upstream. The lowercase target is `ci/`; keep it until the fork's own CI replaces it. |
-| `docs/upstream/mirror-readme.md` | Upstream mirror README, moved out of `.github/` so the fork's root README is GitHub's landing page. | Still provenance documentation. |
-| `glprogs/` | Runtime shader data. | Required to run; not dead for lack of C++ compilation. |
-| `MayaImport/` | Legacy Maya exporter DLL. The game contains optional dynamic import code and references its header, but CMake does not build it. | Not runtime-critical. Keep as an optional legacy tool or isolate it explicitly. |
-| `TypeInfo/` | Standalone type-info generator for a disabled debugging feature. | Optional developer tool; candidates for removal only with the debug path. |
+| `tools/` (excluding the removed three files) | Editors, importers, and compilers. Windows enables tools by default with MFC; Linux's default CMake keeps them off. | Optional development tools. Use `-DWITH_TOOLS=OFF` for the runtime-only build, which is verified here. |
+| `tests/` | Test support. | Keep; tests are maintenance infrastructure. |
+| `ThirdParty/` | Dependency recipes, patches, and profiles. The downloaded `artefacts/` directory is ignored and local. | Needed to rebuild dependencies; not runtime code itself. |
+| `tdm_installer/` | Standalone official game installer/updater. | Functional separate program. It is how local official assets are maintained; not part of the engine executable. |
+| `tdm_package/` | Standalone upstream release packager. | Functional separate program; not part of the runtime. |
+| `appveyor.yml`, `CiScripts/` | Upstream CI/build helpers. | Not used by this fork's GitHub Actions, but not dead. Keep until fork CI fully replaces them. |
+| `MayaImport/` and its project files | Legacy Maya exporter DLL; the game has optional dynamic import code and references the header, but CMake does not build it. | Optional legacy tool, not runtime-critical. |
+| `glprogs/` | Runtime shader data. | Required; copied to `runtime/glprogs` by the build. |
+| `docs/upstream/mirror-readme.md` | Original mirror README, moved out of `.github/` so the fork README is GitHub's landing page. | Provenance documentation. |
 
-## What "needed" should mean
+## How to judge the next candidate
 
-Three different questions get three different answers:
+Three questions give different answers:
 
 1. **Needed to run:** compiled engine code, runtime shaders, platform exports,
    third-party binaries/libraries, and official assets in ignored `runtime/`.
-2. **Needed to build from source:** the engine sources, CMake/MSVC metadata,
-   and third-party build inputs; `tools/` and tests can be disabled.
+2. **Needed to build from source:** engine sources, CMake/MSVC metadata, and
+   third-party build inputs; tools and tests can be disabled.
 3. **Needed for the project:** tests, docs, CI, packaging, and optional
-   tooling. They are optional for the player build but valuable to maintain.
+   tooling. They are optional for a player build but still useful.
 
-Future classifications should use those labels. A file is not dead merely
-because it is optional or because it lives outside the executable.
-
-## Safe follow-up
-
-1. Build the unmodified baseline on Windows and record the toolchain.
-2. Take one candidate group at a time, starting with `sys/msvc/properties/unused`
-   and the files explicitly blacklisted by CMake.
-3. Remove the source and only now-unused includes/project entries in the same
-   reviewed change; build and run the smoke test.
-4. For old macOS code, make an explicit product decision first; do not let a
-   cleanup silently remove a platform.
-5. Re-run this inventory after significant upstream syncs and whenever the
-   root-layout migration changes paths.
+Before another deletion: check includes and generated-include cases such as
+`Callbacks.cpp`, search project files, remove one coherent group, rebuild on
+every supported target, and run the launch smoke test. Git history keeps
+every removed file if a feature is ever revived.

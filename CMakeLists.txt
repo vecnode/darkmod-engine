@@ -156,9 +156,6 @@ ucm_add_files(
 if (WITH_TOOLS)
 	ucm_add_dirs("tools" TO TDM_SOURCE_FILES RECURSIVE)
 	ucm_remove_files(
-			"tools/edit_stub.cpp"
-			"tools/decl/DialogEntityDefEditor.cpp"
-			"tools/common/RenderBumpFlatDialog.cpp"
 			"tools/guied/GEWindowWrapper_stub.cpp"
 			FROM TDM_SOURCE_FILES
 	)
@@ -184,9 +181,6 @@ if (UNIX)
 	ucm_remove_directories("idlib/sys/win32" FROM TDM_SOURCE_FILES)
 	ucm_remove_files(
 			"renderer/backend/qgl/glad_wgl.c"
-			"sys/linux/dedicated.cpp"
-			"sys/linux/test_scheduler.c"
-			"sys/posix/platform_osx.cpp"
 			FROM TDM_SOURCE_FILES
 	)
 elseif (WIN32)
@@ -199,16 +193,12 @@ elseif (WIN32)
 	ucm_remove_files("renderer/backend/qgl/glad_glx.c" FROM TDM_SOURCE_FILES)
 endif ()
 
-# blacklist dead code files that unfortunately still hang around the repository
-ucm_remove_directories("framework/async" FROM TDM_SOURCE_FILES)
+# Keep disabled optional code and the generated event-dispatch include out of
+# the standalone source list. Callbacks.cpp is included by Class.cpp.
 ucm_remove_files(
 		"game/gamesys/TypeInfo.cpp"
 		"game/gamesys/TypeInfo_GenHelper.cpp"
-		"game/Game_network.cpp"
-		"game/MultiplayerGame.cpp"
 		"game/gamesys/Callbacks.cpp"
-		"idlib/math/Simd_AltiVec.cpp"
-		"sys/win32/win_gamma.cpp"
 		FROM TDM_SOURCE_FILES
 )
 
