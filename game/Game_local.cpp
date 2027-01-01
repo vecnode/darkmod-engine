@@ -463,13 +463,14 @@ void idGameLocal::Init( void ) {
 	Printf( "--------- Initializing Game ----------\n" );
 
 	int revision = RevisionTracker::Instance().GetHighestRevision();
-	Printf( "%s %d.%02d/%zu, %s, code revision %d\n", 
+	Printf( "%s %s/%zu, git %s, TDM compatibility %d.%02d, %s\n",
  		GAME_VERSION, 
+		DARKMOD_VERSION,
+		sizeof(void*) * 8,
+		DARKMOD_GIT_COMMIT,
 		TDM_VERSION_MAJOR,
 		TDM_VERSION_MINOR,
-		sizeof(void*) * 8,
-		BUILD_STRING,
-		revision
+		BUILD_STRING
 	);
 	Printf( "Build date: %s\n", __DATE__ );
 
@@ -3523,7 +3524,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds, int timestepMs,
 	RunDebugInfo();
 	D_DrawDebugLines();
 
-	DM_LOG(LC_FRAME, LT_INFO)LOGSTRING("Frame end %d - %d: all:%.1f th:%.1f ev:%.1f %d ents \r", 
+	DM_LOG(LC_FRAME, LT_INFO)LOGSTRING("Frame end %d - %d: all:%.1f th:%.1f ev:%.1f %d ents \r",
 		time, timer_think.Milliseconds() + timer_events.Milliseconds(),
 		timer_think.Milliseconds(), timer_events.Milliseconds(), num );
 
@@ -4834,7 +4835,7 @@ void idGameLocal::HandleMainMenuCommands( const char *menuCommand, idUserInterfa
 	}
 	else if (cmd == "mainmenu_init")
 	{
-		gui->SetStateString("tdmversiontext", va("%s #%d", ENGINE_VERSION, RevisionTracker::Instance().GetHighestRevision()));
+		gui->SetStateString("tdmversiontext", va("%s %s", ENGINE_VERSION, DARKMOD_VERSION));
 		UpdateGUIScaling(gui);
 		gui->SetStateString( "tdm_lang", common->GetI18N()->GetCurrentLanguage().c_str() );
 		idStr gui_lang = "lang_";
@@ -4863,7 +4864,7 @@ void idGameLocal::HandleMainMenuCommands( const char *menuCommand, idUserInterfa
 	}
 	else if (cmd == "mainmenuingame_init") // grayman #3733
 	{
-		gui->SetStateString("tdmversiontext", va("%s #%d", ENGINE_VERSION, RevisionTracker::Instance().GetHighestRevision()));
+		gui->SetStateString("tdmversiontext", va("%s %s", ENGINE_VERSION, DARKMOD_VERSION));
 		idStr modName = m_MissionManager->GetCurrentModName();
 		CModInfoPtr info = m_MissionManager->GetModInfo(modName);
 
@@ -8436,7 +8437,6 @@ int idGameLocal::LogSuspiciousEvent( SuspiciousEvent se, bool forceLog ) // gray
 
 	return index;
 }
-
 
 
 

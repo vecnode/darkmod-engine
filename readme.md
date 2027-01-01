@@ -17,24 +17,18 @@ CMake build. macOS is a declared target, not a finished port yet; see
 ## Current state
 
 - Active branch: `main`
-- Imported upstream snapshot: tag `upstream-r11443` (SVN r11443)
+- Archived upstream snapshot: tag `upstream-r11443` (SVN r11443); no upstream remote is configured
+- Build identity: product version and commit are generated from Git at build time
 - Official development runtime: local, ignored `runtime/` (`dev17649-11412`)
 - Build output: ignored `build/`
 - Cleanup applied: 85 dead or off-platform files plus the old CI files removed
 - Windows x64 Release: built, linked, and launch-smoke-tested
 - Continuous integration: **none**; nothing is scheduled or uploaded
 
-Upstream is read-only reference material. There is no automatic merge, no
-mirror-update push, and no pull request to the upstream project.
-
-```powershell
-python scripts/check_upstream.py
-```
-
-The checker fetches only upstream's remote-tracking ref, compares it with the
-snapshot tag, and lists new commits. It never merges, cherry-picks, pushes, or
-changes a local branch. Taking a commit later is a separate, deliberate
-choice; see [docs/engine/UPSTREAM_SYNC.md](docs/engine/UPSTREAM_SYNC.md).
+Upstream is archived provenance only. The imported snapshot is kept as tag
+`upstream-r11443` and the preserved `refs/remotes/upstream/trunk` ref; there
+is no upstream remote, update checker, automatic merge or pull request. See
+[docs/engine/UPSTREAM_SYNC.md](docs/engine/UPSTREAM_SYNC.md).
 
 ## Build on Windows (primary)
 

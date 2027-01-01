@@ -18,7 +18,6 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 
 
 
-#include "../idlib/RevisionTracker.h"
 #include "renderer/resources/Image.h"
 #include "Session_local.h"
 #include "Debug.h"
@@ -58,10 +57,11 @@ public:
 		if (string[0] == 0x0)
 		{
 			// BluePill #4539 - show whether this is a 32-bit or 64-bit binary
-			sprintf( string, "%s/%u #%d (%s)%s %s %s %s",
+			sprintf( string, "%s %s/%u (%s)%s %s %s %s",
 				ENGINE_VERSION,
+				DARKMOD_VERSION,
 				(int)sizeof(void*) * 8,
-				RevisionTracker::Instance().GetHighestRevision(), RevisionTracker::Instance().GetRevisionString(),
+				DARKMOD_GIT_COMMIT,
 				BUILD_DEBUG, BUILD_STRING, __DATE__, __TIME__
 			);
 		}

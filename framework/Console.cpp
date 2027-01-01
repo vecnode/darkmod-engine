@@ -1136,7 +1136,7 @@ void idConsoleLocal::DrawSolidConsole( float frac ) {
 	// draw the version number
 	{
 		// BluePill #4539 - show whether this is a 32-bit or 64-bit binary
-		const idStr version = va("%s/%zu #%d", ENGINE_VERSION, sizeof(void*) * 8, RevisionTracker::Instance().GetHighestRevision());
+		const idStr version = va("%s %s/%zu", ENGINE_VERSION, DARKMOD_VERSION, sizeof(void*) * 8);
 		const int vlen = version.Length();
 
 		for ( x = 0; x < vlen; x++ ) {

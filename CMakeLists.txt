@@ -28,7 +28,7 @@ include(SvnVersion)
 include(CheckCXXCompilerFlag)
 include(CheckPIESupported)
 
-project(darkmod)
+project(darkmod VERSION 0.1.0)
 # note: must be after project: https://gitlab.kitware.com/cmake/cmake/-/issues/14983
 check_pie_supported()
 if(TDM_THIRDPARTY_ARTEFACTS)
@@ -125,6 +125,38 @@ add_executable(darkmod)
 
 get_svn_revision(SVNVERSION)
 configure_file("idlib/svnversion.cmake.h" "${PROJECT_SOURCE_DIR}/idlib/svnversion.h" @ONLY)
+
+# Product identity comes from Git at build time. The upstream SVN stamp above
+# remains for compatibility metadata and is not used as the displayed version.
+set(DARKMOD_VERSION_FALLBACK "${PROJECT_VERSION}")
+find_package(Git QUIET)
+if(GIT_FOUND)
+	set(DARKMOD_GIT_EXECUTABLE "${GIT_EXECUTABLE}")
+else()
+	set(DARKMOD_GIT_EXECUTABLE "")
+endif()
+set(DARKMOD_VERSION_SCRIPT "${CMAKE_SOURCE_DIR}/sys/cmake/DarkmodVersion.cmake")
+set(DARKMOD_VERSION_ARGS
+	"-DDARKMOD_GIT=${DARKMOD_GIT_EXECUTABLE}"
+	"-DDARKMOD_SOURCE_DIR=${CMAKE_SOURCE_DIR}"
+	"-DDARKMOD_VERSION_TEMPLATE=${CMAKE_SOURCE_DIR}/idlib/darkmod_version.cmake.h"
+	"-DDARKMOD_VERSION_OUTPUT=${CMAKE_SOURCE_DIR}/idlib/darkmod_version.h"
+	"-DDARKMOD_VERSION_FALLBACK=${DARKMOD_VERSION_FALLBACK}"
+)
+execute_process(
+	COMMAND "${CMAKE_COMMAND}" ${DARKMOD_VERSION_ARGS} -P "${DARKMOD_VERSION_SCRIPT}"
+	RESULT_VARIABLE DARKMOD_VERSION_CONFIGURE_RESULT
+)
+if(NOT DARKMOD_VERSION_CONFIGURE_RESULT EQUAL 0)
+	message(FATAL_ERROR "Could not generate the darkmod version header")
+endif()
+add_custom_target(darkmod_version ALL
+	COMMAND "${CMAKE_COMMAND}" ${DARKMOD_VERSION_ARGS} -P "${DARKMOD_VERSION_SCRIPT}"
+	BYPRODUCTS "${PROJECT_SOURCE_DIR}/idlib/darkmod_version.h"
+	COMMENT "Updating darkmod version from Git"
+	VERBATIM
+)
+add_dependencies(darkmod darkmod_version)
 
 # gather list of source files
 ucm_add_dirs(

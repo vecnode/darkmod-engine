@@ -368,13 +368,13 @@ void CGlobal::LoadINISettings(const IniFilePtr& iniFile)
 	DM_LOG(LC_INIT, LT_INIT)LOGSTRING("Executable last cleaned and rebuilt on " __DATE__ " " __TIME__ "\r");
 
 	// BluePill #4539 - show whether this is a 32-bit or 64-bit binary
-	DM_LOG(LC_INIT, LT_INIT)LOGSTRING("%s %d.%02d/%u, code revision %d (%s)\r", 
+	DM_LOG(LC_INIT, LT_INIT)LOGSTRING("%s %s/%u, git %s (TDM compatibility %d.%02d)\r",
 		GAME_VERSION,
-		TDM_VERSION_MAJOR,
-		TDM_VERSION_MINOR,
+		DARKMOD_VERSION,
 		sizeof(void*) * 8,
-		RevisionTracker::Instance().GetHighestRevision(),
-		RevisionTracker::Instance().GetRevisionString());
+		DARKMOD_GIT_COMMIT,
+		TDM_VERSION_MAJOR,
+		TDM_VERSION_MINOR);
 
 	CheckLogArray(iniFile, "LogBegin", LT_BEGIN);
 	CheckLogArray(iniFile, "LogEnd", LT_END);

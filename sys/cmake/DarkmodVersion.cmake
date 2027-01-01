@@ -1,0 +1,38 @@
+# Generates idlib/darkmod_version.h from the current Git checkout.
+#
+# Inputs passed with -D:
+#   DARKMOD_GIT              git executable (may be empty)
+#   DARKMOD_SOURCE_DIR       repository root
+#   DARKMOD_VERSION_TEMPLATE tracked template
+#   DARKMOD_VERSION_OUTPUT   generated header
+#   DARKMOD_VERSION_FALLBACK version when Git metadata is unavailable
+
+set(DARKMOD_VERSION "${DARKMOD_VERSION_FALLBACK}")
+set(DARKMOD_GIT_COMMIT "unknown")
+
+if(DARKMOD_GIT AND EXISTS "${DARKMOD_GIT}")
+	execute_process(
+		COMMAND "${DARKMOD_GIT}" -C "${DARKMOD_SOURCE_DIR}" describe --tags --match "[0-9]*" --always --dirty
+		RESULT_VARIABLE DARKMOD_GIT_DESCRIBE_RESULT
+		OUTPUT_VARIABLE DARKMOD_VERSION
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		ERROR_QUIET
+	)
+	if(NOT DARKMOD_GIT_DESCRIBE_RESULT EQUAL 0 OR NOT DARKMOD_VERSION)
+		set(DARKMOD_VERSION "${DARKMOD_VERSION_FALLBACK}")
+	endif()
+
+	execute_process(
+		COMMAND "${DARKMOD_GIT}" -C "${DARKMOD_SOURCE_DIR}" rev-parse --short=12 HEAD
+		RESULT_VARIABLE DARKMOD_GIT_REVISION_RESULT
+		OUTPUT_VARIABLE DARKMOD_GIT_COMMIT
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+		ERROR_QUIET
+	)
+	if(NOT DARKMOD_GIT_REVISION_RESULT EQUAL 0 OR NOT DARKMOD_GIT_COMMIT)
+		set(DARKMOD_GIT_COMMIT "unknown")
+	endif()
+endif()
+
+message(STATUS "darkmod version: ${DARKMOD_VERSION} (git ${DARKMOD_GIT_COMMIT})")
+configure_file("${DARKMOD_VERSION_TEMPLATE}" "${DARKMOD_VERSION_OUTPUT}" @ONLY)

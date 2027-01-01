@@ -1,10 +1,9 @@
 # Window, title bar and mouse-capture plan
 
-Status: **Phase 1, windowed resize persistence and initial DPI-aware frame
-sizing implemented** on `fix/windowed-pointer` after tag `0.1.0`. The original
+Status: **phase 1, windowed resize persistence, initial DPI-aware frame sizing
+and `WM_DPICHANGED` handling implemented** after tag `0.1.0`. The original
 diagnosis came from the source plus the working copy's ignored local
-configuration. Remaining cleanup, `WM_DPICHANGED` handling and Phase 4 are
-still proposals in this document.
+configuration. Real mixed-DPI hardware validation and Phase 4 remain open.
 
 ## Implemented in the first fix
 
@@ -150,9 +149,10 @@ Defects and limits:
   instead of the expected 56 pixels, which is why the caption looked small
   until Windows processed a resize. The explicit DPI context and shared
   monitor-DPI helper fix the first frame;
-- there is still no `WM_DPICHANGED` handler. Moving the window between monitors
-  with different scale factors remains unverified and needs a real
-  mixed-DPI test;
+- `WM_DPICHANGED` now applies the rectangle supplied by Windows for the new
+  monitor, and `WM_WINDOWPOSCHANGED` updates the renderer's client size.
+  Moving the window between monitors with different scale factors still needs
+  a real two-monitor test; this VM has a single display;
 - a drag-resized client size is now written back to the persisted resolution
   settings; maximised and fullscreen sizes are deliberately ignored.
 
@@ -261,8 +261,9 @@ unchanged; fullscreen menu screens no longer hold the cursor either.
   implemented. `SetProcessDpiAwarenessContext` and the thread context are set
   in `WinMain`; `Win_GetDpiForMonitor`, `Win_GetDpiForPoint` and
   `Win_GetDpiForWindow` are the single Win32 helpers.
-- Still handle `WM_DPICHANGED` when moving between monitors with different
-  scale factors.
+- `WM_DPICHANGED` handling is implemented for windowed mode. Moving the
+  window between monitors with different scale factors still needs a real
+  two-monitor test.
 - Verify moving a window between monitors with different scale factors,
   restoring after minimise/maximise and switching modes on the secondary
   monitor. Make no claim of DPI correctness until this is run.

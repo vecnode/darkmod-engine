@@ -14,20 +14,18 @@ changing code or repository configuration.
 - Follow [docs/engine/NAMING.md](docs/engine/NAMING.md) before renaming a
   target, class, compatibility macro, package name, or config file.
 
-## Upstream policy
+## Upstream provenance
 
-- Upstream is **reference only**. Do not merge upstream branches into `main`,
-  do not create or update pull requests to the upstream project, and do not
-  push to `upstream`. Its push URL is deliberately `no_push`.
+- This is the owner's independent engine. No upstream remote is configured;
+  do not re-add one, poll it, merge its branches or open pull requests.
+- The imported snapshot is retained as history: tag `upstream-r11443` and the
+  archived `refs/remotes/upstream/trunk` ref remain. Do not delete, rewrite or
+  repoint them. They are read-only provenance, not a branch to track.
+- Licence, copyright and attribution notices remain part of the source. They
+  are legal provenance, not update instructions.
 - This repository has **no CI**. Do not add GitHub Actions, AppVeyor, or any
-  scheduled/timed workflow. Do not trigger or call upstream CI either. Run
-  builds and tests locally only when the owner asks, and report the results
-  without uploading them.
-- Use the read-only checker: `python scripts/check_upstream.py`. It reports
-  commits since the snapshot tag and must not merge, cherry-pick, or push.
-- If the owner decides to take an upstream change, do it deliberately on a
-  separate branch from `main` (for example `take/upstream-<short-sha>`), with
-  review and a fresh build. No upstream contribution is expected.
+  scheduled/timed workflow. Run builds and tests locally only when the owner
+  asks, and report the results without uploading them.
 
 ## Read before work
 
@@ -80,9 +78,7 @@ cmake --build build/windows --config Release --parallel
 omit that flag only when the tools are actually wanted. A successful build
 places `darkmod.x64.exe` and shaders in ignored `runtime/`.
 
-Run `python scripts/check_upstream.py` to see whether upstream has committed
-anything new; it is a report, not an instruction to merge.
-
 For the Windows double-click path use `scripts/run-windows.bat`. Local build
 and test runs never upload anything, and this repository deliberately has no
-hosted checks.
+hosted checks. Upstream history is archived; do not add a remote or checker
+back to the workflow.

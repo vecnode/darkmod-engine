@@ -1,6 +1,7 @@
 .idea
 cmake-build-*
 idlib/svnversion.h
+idlib/darkmod_version.h
 CMakeSettings.json
 
 .svn/

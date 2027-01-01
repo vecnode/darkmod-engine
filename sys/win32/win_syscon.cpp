@@ -37,6 +37,8 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #define EDIT_ID			100
 #define INPUT_ID		101
 
+#define CONSOLE_APPEND_MESSAGE	(WM_APP + 0x100)
+
 #define	COMMAND_HISTORY	64
 
 typedef struct {
@@ -65,6 +67,7 @@ typedef struct {
 	int			windowWidth, windowHeight;
 	 
 	WNDPROC		SysInputLineWndProc;
+	WNDPROC		SysBufferWndProc;
 
 	idEditField	historyEditLines[COMMAND_HISTORY];
 
@@ -77,6 +80,26 @@ typedef struct {
 } WinConData;
 
 static WinConData s_wcd;
+
+/*
+================
+BufferWndProc
+
+Receives console text queued by a worker thread. The sender allocates the
+payload and this procedure, on the UI thread, owns and frees it.
+================
+*/
+static LRESULT WINAPI BufferWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
+	if ( uMsg == CONSOLE_APPEND_MESSAGE ) {
+		const char *text = (const char *)lParam;
+		SendMessage( hWnd, EM_LINESCROLL, 0, 0xffff );
+		SendMessage( hWnd, EM_SCROLLCARET, 0, 0 );
+		SendMessage( hWnd, EM_REPLACESEL, 0, (LPARAM)text );
+		free( (void *)text );
+		return 0;
+	}
+	return CallWindowProc( s_wcd.SysBufferWndProc, hWnd, uMsg, wParam, lParam );
+}
 
 static LRESULT WINAPI ConWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 	char *cmdString;
@@ -288,7 +311,7 @@ void Sys_CreateConsole( void ) {
 	// idStr title = va( "%s %d.%02d/%u", GAME_NAME, TDM_VERSION_MAJOR, TDM_VERSION_MINOR, sizeof(void*) * 8);
 	// It's as if there's a limitation on the number of chars va will accept, which makes no sense.
 	// So, for now, I'm going to change the title from "The Dark Mod 2.06" to "TDM 2.06" to give me room for the bit size.
-	idStr title = va( "%s/%u", ENGINE_VERSION, sizeof(void*) * 8);
+	idStr title = va( "%s %s/%u", ENGINE_VERSION, DARKMOD_VERSION, sizeof(void*) * 8);
 
 	s_wcd.hWnd = CreateWindowEx( 0,
 							   DEDCLASS,
@@ -360,6 +383,7 @@ void Sys_CreateConsole( void ) {
 		( HMENU ) EDIT_ID,	// child window ID
 		win32.hInstance, NULL );
 	SendMessage( s_wcd.hwndBuffer, WM_SETFONT, ( WPARAM ) s_wcd.hfBufferFont, 0 );
+	s_wcd.SysBufferWndProc = ( WNDPROC ) SetWindowLongPtr( s_wcd.hwndBuffer, GWLP_WNDPROC, (LONG_PTR) BufferWndProc );
 
 	s_wcd.SysInputLineWndProc = ( WNDPROC ) SetWindowLongPtr( s_wcd.hwndInputLine, GWLP_WNDPROC, (LONG_PTR) InputLineWndProc );
 	SendMessage( s_wcd.hwndInputLine, WM_SETFONT, ( WPARAM ) s_wcd.hfBufferFont, 0 );
@@ -516,18 +540,21 @@ void Conbuf_AppendText( const char *pMsg )
 	}
 
 	//
-	// put this text into the windows console
-	//
-	// duzenko #4408 - changed from SendMessage to workaround thread deadlock
-	// FIXME - buffer is unsafe
+	// Put this text into the Windows console. The main thread can deliver the
+	// stack buffer synchronously. Other threads post a heap-owned copy and the
+	// buffer window frees it after the UI thread has consumed it.
 	if ( std::this_thread::get_id() == win32.MAIN_THREAD_ID ) {
 		SendMessage( s_wcd.hwndBuffer, EM_LINESCROLL, 0, 0xffff );
 		SendMessage( s_wcd.hwndBuffer, EM_SCROLLCARET, 0, 0 );
 		SendMessage( s_wcd.hwndBuffer, EM_REPLACESEL, 0, (LPARAM) buffer );
 	} else {
-		PostMessage( s_wcd.hwndBuffer, EM_LINESCROLL, 0, 0xffff );
-		PostMessage( s_wcd.hwndBuffer, EM_SCROLLCARET, 0, 0 );
-		PostMessage( s_wcd.hwndBuffer, EM_REPLACESEL, 0, (LPARAM) buffer );
+		char *queuedText = (char *)malloc( bufLen + 1 );
+		if ( queuedText ) {
+			memcpy( queuedText, buffer, bufLen + 1 );
+			if ( !PostMessage( s_wcd.hwndBuffer, CONSOLE_APPEND_MESSAGE, 0, (LPARAM) queuedText ) ) {
+				free( queuedText );
+			}
+		}
 	}
 }
 

@@ -66,7 +66,9 @@ macOS build. See docs/engine/CROSS_PLATFORM.md for the work required.
 Revision stamp
 --------------
 
-Upstream's CMake asks svnversion for a revision and currently writes NOTFOUND
-in a plain Git checkout. This is harmless for building and running. The
-upstream history is still mapped by the git-svn-id commit trailers and the
-upstream-r11443 snapshot tag; the build-time Git stamp is a separate follow-up.
+The displayed release version is generated from Git at build time
+(`git describe --tags --match "[0-9]*" --always --dirty` and the short commit).
+With no Git metadata, CMake falls back to the project version in CMakeLists.
+The upstream SVN revision stamp remains separate for mission/save compatibility
+and is not used as the product version. Tag `upstream-r11443` and the archived
+`refs/remotes/upstream/trunk` ref preserve the imported source history.

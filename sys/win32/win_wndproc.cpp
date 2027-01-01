@@ -329,6 +329,20 @@ LONG WINAPI MainWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 			}
 			break;
 		}
+		case WM_DPICHANGED: {
+			// The OS supplies the rectangle that preserves the logical window
+			// size on the new monitor. Applying it lets WM_WINDOWPOSCHANGED
+			// update the renderer's client size for the new DPI.
+			const RECT *suggested = (const RECT *)lParam;
+			if ( suggested && !win32.cdsFullscreen ) {
+				SetWindowPos( hWnd, NULL,
+					suggested->left, suggested->top,
+					suggested->right - suggested->left,
+					suggested->bottom - suggested->top,
+					SWP_NOZORDER | SWP_NOACTIVATE );
+			}
+			return 0;
+		}
 		case WM_TIMER: {
 			if ( win32.win_timerUpdate.GetBool() ) {
 				common->Frame();
