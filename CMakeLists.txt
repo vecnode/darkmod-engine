@@ -284,7 +284,8 @@ target_link_libraries(darkmod
 )
 
 if (WIN32)
-	target_link_libraries(darkmod ws2_32 iphlpapi winmm bcrypt dinput8 dbghelp)
+	target_compile_definitions(darkmod PRIVATE WINVER=0x0A00 _WIN32_WINNT=0x0A00 NTDDI_VERSION=0x0A000000)
+	target_link_libraries(darkmod ws2_32 iphlpapi winmm bcrypt dinput8 dbghelp shcore)
 	set_target_properties(darkmod PROPERTIES WIN32_EXECUTABLE TRUE)
 elseif (UNIX)
 	target_link_libraries(darkmod pthread dl stdc++fs X11 Xext Xxf86vm)

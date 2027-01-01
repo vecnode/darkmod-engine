@@ -39,7 +39,7 @@ void WIN_Sizing(WORD side, RECT *rect)
 
 	// Adjust width/height for window decoration
 	RECT decoRect = { 0, 0, 0, 0 };
-	AdjustWindowRect( &decoRect, WINDOW_STYLE | WS_SYSMENU, FALSE );
+	AdjustWindowRectExForDpi( &decoRect, WINDOW_STYLE | WS_SYSMENU, FALSE, 0, Win_GetDpiForWindow( win32.hWnd ) );
 	int decoWidth = decoRect.right - decoRect.left;
 	int decoHeight = decoRect.bottom - decoRect.top;
 
@@ -320,7 +320,7 @@ LONG WINAPI MainWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam ) {
 				r.bottom = 1;
 
 				style = GetWindowLong( hWnd, GWL_STYLE );
-				AdjustWindowRect( &r, style, FALSE );
+				AdjustWindowRectExForDpi( &r, style, FALSE, 0, Win_GetDpiForWindow( hWnd ) );
 
 				win32.win_xpos.SetInteger( xPos + r.left );
 				win32.win_ypos.SetInteger( yPos + r.top );

@@ -24,6 +24,10 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 
 #define	WINDOW_STYLE	(WS_OVERLAPPED | WS_BORDER | WS_CAPTION | WS_VISIBLE | WS_THICKFRAME)
 
+UINT Win_GetDpiForMonitor( HMONITOR monitor );
+UINT Win_GetDpiForPoint( int x, int y );
+UINT Win_GetDpiForWindow( HWND hwnd );
+
 void	Sys_CreateConsole( void );
 void	Sys_DestroyConsole( void );
 
@@ -106,15 +110,11 @@ typedef struct Win32Vars_s {
 	LPDIRECTINPUTDEVICE8	g_pMouse;
 	LPDIRECTINPUTDEVICE8	g_pKeyboard;
 
-	//windows 10 dpi scaling api
-	HMODULE hShcoreDll = NULL;
-	typedef HRESULT(WINAPI* GetDpiForMonitor_t)(HMONITOR hmonitor, int dpiType, UINT *dpiX, UINT *dpiY);
-	GetDpiForMonitor_t pfGetDpiForMonitor = NULL;
 	//mouse settings in Control Panel: sensitivity, acceleration
 	int cp_mouseSpeed = 10;
 	int cp_mouseAccel[3] = { 0, 0, 0 };
 	//effective DPI scaling on the current monitor
-	//note: currently it is updated only when user moves mouse in menu
+	//note: currently it is updated only while relative mouse input is active
 	int effectiveScreenDpi[2] = { 96, 96 };
 
 	HANDLE			renderCommandsEvent;

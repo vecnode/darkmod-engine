@@ -1036,6 +1036,11 @@ WinMain
 */
 int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow ) {
 
+	// Geometry and native-window metrics must use the monitor's physical DPI
+	// scale from the first window onward, not a virtualized 96-DPI scale.
+	SetProcessDpiAwarenessContext( DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 );
+	SetThreadDpiAwarenessContext( DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 );
+
 	const HCURSOR hcurSave = ::SetCursor( LoadCursor( 0, IDC_WAIT ) );
 
 	// stgatilov: this budget is ancient, e.g. Iris FM eats 1.5 GB during level load

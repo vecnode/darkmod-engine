@@ -1,9 +1,10 @@
 # Window, title bar and mouse-capture plan
 
-Status: **Phase 1 and windowed resize persistence implemented** on
-`fix/windowed-pointer` after tag `0.1.0`. The original diagnosis came from the
-source plus the working copy's ignored local configuration. The remaining
-Phase 2 items and Phases 3-4 are still proposals in this document.
+Status: **Phase 1, windowed resize persistence and initial DPI-aware frame
+sizing implemented** on `fix/windowed-pointer` after tag `0.1.0`. The original
+diagnosis came from the source plus the working copy's ignored local
+configuration. Remaining cleanup, `WM_DPICHANGED` handling and Phase 4 are
+still proposals in this document.
 
 ## Implemented in the first fix
 
@@ -26,12 +27,19 @@ than a consequence of window activation:
   Fullscreen and maximised sizes are not recorded. The local ignored config
   was first set to the measured resized client area, 1852x1042, and then
   changed to the requested standard Full HD windowed size, 1920x1080.
+- The process and UI thread now explicitly use per-monitor-aware-v2 DPI.
+  Non-client geometry is computed with
+  `AdjustWindowRectExForDpi` and a shared monitor-DPI helper in the Win32
+  layer. The windowed mode-switch path also uses the adjusted outer rectangle
+  and preserves the maximised style.
 
-The Windows Release build succeeded. A Release launch showed the native
-title bar; during that smoke session the window was resized and a mission
-reached gameplay without an error. System-pointer automation was unavailable,
-so a controlled title-bar click/drag and the full gameplay-input matrix were
-not machine-tested. Phases 2-4 below are still open.
+The Windows Release build succeeded. At 150% DPI the corrected startup window
+measures 1942x1136 outer and 1920x1080 client; 1942x1136 is exactly what
+Windows' 144-DPI frame metrics expect. A Release launch showed the native title
+bar; during smoke testing the window was resized and a mission reached
+gameplay without an error. System-pointer automation was unavailable, so a
+controlled title-bar click/drag and the full gameplay-input matrix were not
+machine-tested.
 
 ## The finding
 
@@ -132,21 +140,21 @@ Defects and limits:
 
 - the grab prevents reaching the title bar and borders, so those existing
   features are effectively hidden;
-- in `GLimp_SetScreenParms`, the windowed path computes `w` and `h` **before**
-  calling `AdjustWindowRect`, then passes the unadjusted values to
-  `SetWindowPos` ([win_glimp.cpp:772](../../sys/win32/win_glimp.cpp#L772),
-  especially lines 780-783 and 822). Initial creation and runtime mode
-  switching therefore disagree about whether the numbers mean the client area
-  or the outer frame;
-- that runtime path also drops `WS_MAXIMIZE` even when restoring from a
-  maximised window, and has its own copy of the placement logic;
-- there is no `WM_DPICHANGED` handling or explicit per-monitor DPI awareness.
-  `Sys_AdjustMouseMovement` reads the monitor DPI for sensitivity, but the
-  window placement and cursor-centre arithmetic do not account for it. This
-  needs a real mixed-DPI test; it is not established by source reading alone;
-- resizing changes the live renderer size, but a drag-resized client size is
-  not written back to the persisted resolution settings. Whether it should be
-  is a product decision separate from making resize work.
+- `GLimp_SetScreenParms` originally computed `w` and `h` before calling
+  `AdjustWindowRect`, then passed the unadjusted values to `SetWindowPos`.
+  Initial creation and runtime mode switching disagreed about whether the
+  numbers meant the client area or the outer frame. The fix now computes them
+  after the DPI-adjusted outer rectangle and restores the maximised style;
+- startup originally used 96-DPI frame metrics even though the window itself
+  reported 144-DPI awareness. The result was a 39-pixel non-client height
+  instead of the expected 56 pixels, which is why the caption looked small
+  until Windows processed a resize. The explicit DPI context and shared
+  monitor-DPI helper fix the first frame;
+- there is still no `WM_DPICHANGED` handler. Moving the window between monitors
+  with different scale factors remains unverified and needs a real
+  mixed-DPI test;
+- a drag-resized client size is now written back to the persisted resolution
+  settings; maximised and fullscreen sizes are deliberately ignored.
 
 ## What the input rule should be
 
@@ -249,9 +257,12 @@ unchanged; fullscreen menu screens no longer hold the cursor either.
 
 ### Phase 3 - DPI and multiple monitors
 
-- Declare the intended DPI-awareness mode and handle `WM_DPICHANGED` after
-  Phase 2. Use physical-pixel screen coordinates consistently for client
-  centring and placement.
+- Per-monitor-aware-v2 startup and DPI-aware non-client geometry are now
+  implemented. `SetProcessDpiAwarenessContext` and the thread context are set
+  in `WinMain`; `Win_GetDpiForMonitor`, `Win_GetDpiForPoint` and
+  `Win_GetDpiForWindow` are the single Win32 helpers.
+- Still handle `WM_DPICHANGED` when moving between monitors with different
+  scale factors.
 - Verify moving a window between monitors with different scale factors,
   restoring after minimise/maximise and switching modes on the secondary
   monitor. Make no claim of DPI correctness until this is run.

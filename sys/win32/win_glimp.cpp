@@ -34,7 +34,33 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "rc/doom_resource.h"
 #include "renderer/tr_local.h"
 #include "renderer/backend/FrameBuffer.h"
+#include <shellscalingapi.h>
 
+// Geometry must use the monitor's effective DPI. Some Win32 queries return a
+// virtualized 96-DPI value to a thread before its first window is shown.
+UINT Win_GetDpiForMonitor( HMONITOR monitor ) {
+	UINT dpiX = 0;
+	UINT dpiY = 0;
+	if ( monitor && SUCCEEDED( GetDpiForMonitor( monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY ) ) && dpiX > 0 ) {
+		return dpiX;
+	}
+
+	HDC dc = GetDC( NULL );
+	if ( dc ) {
+		dpiX = GetDeviceCaps( dc, LOGPIXELSX );
+		ReleaseDC( NULL, dc );
+	}
+	return dpiX > 0 ? dpiX : 96;
+}
+
+UINT Win_GetDpiForPoint( int x, int y ) {
+	POINT point = { x, y };
+	return Win_GetDpiForMonitor( MonitorFromPoint( point, MONITOR_DEFAULTTONEAREST ) );
+}
+
+UINT Win_GetDpiForWindow( HWND hwnd ) {
+	return Win_GetDpiForMonitor( MonitorFromWindow( hwnd, MONITOR_DEFAULTTONEAREST ) );
+}
 
 /*
 ========================
@@ -487,13 +513,12 @@ static bool GLW_CreateWindow( glimpParms_t parms ) {
 		stylebits = WINDOW_STYLE | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
 		if ( win32.win_maximized )
 			stylebits |= WS_MAXIMIZE;
-		AdjustWindowRect( &r, stylebits, FALSE );
+		x = win32.win_xpos.GetInteger();
+		y = win32.win_ypos.GetInteger();
+		AdjustWindowRectExForDpi( &r, stylebits, FALSE, exstyle, Win_GetDpiForPoint( x, y ) );
 
 		w = r.right - r.left;
 		h = r.bottom - r.top;
-
-		x = win32.win_xpos.GetInteger();
-		y = win32.win_ypos.GetInteger();
 
 		// adjust window coordinates if necessary
 		// so that the window is completely on screen
@@ -771,11 +796,18 @@ bool GLimp_SetScreenParms( glimpParms_t parms ) {
 	} else {
 		RECT	r;
 
-		// adjust width and height for window border
+		// Adjust width and height for the window border at this window's DPI.
 		r.bottom = parms.height;
 		r.left = 0;
 		r.top = 0;
 		r.right = parms.width;
+
+		auto stylebits = WINDOW_STYLE | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+		if ( win32.win_maximized )
+			stylebits |= WS_MAXIMIZE;
+		SetWindowLong( win32.hWnd, GWL_STYLE, stylebits );
+		SetWindowLong( win32.hWnd, GWL_EXSTYLE, 0 );
+		AdjustWindowRectExForDpi( &r, stylebits, FALSE, 0, Win_GetDpiForWindow( win32.hWnd ) );
 
 		w = r.right - r.left;
 		h = r.bottom - r.top;
@@ -800,10 +832,6 @@ bool GLimp_SetScreenParms( glimpParms_t parms ) {
 		dm.dmPelsWidth  = win32.desktopWidth;
 		dm.dmPelsHeight = win32.desktopHeight;
 		dm.dmBitsPerPel = win32.desktopBitsPixel;
-		auto stylebits = WINDOW_STYLE | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
-		AdjustWindowRect( &r, stylebits, FALSE );
-		SetWindowLong( win32.hWnd, GWL_STYLE, stylebits );
-		SetWindowLong( win32.hWnd, GWL_EXSTYLE, 0 );
 		common->Printf( "%i %i %i %i\n", x, y, w, h );
 	}
 
