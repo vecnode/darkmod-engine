@@ -28,6 +28,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "Objectives/MissionData.h"
 #include "Objectives/Objective.h"
 #include "ai/AAS.h"
+#include "../framework/KeyInput.h"
 
 #include <string>
 #include <unordered_set>
@@ -742,6 +743,7 @@ NightglassSnapshot idPlayer::CaptureNightglassSnapshot() {
 	snapshot.playSeconds = 0;
 	snapshot.hasFrob = false;
 	snapshot.frobName = "";
+	snapshot.frobKey = "";
 
 	if ( gameLocal.m_MissionManager ) {
 		CModInfoPtr modInfo = gameLocal.m_MissionManager->GetCurrentModInfo();
@@ -872,11 +874,36 @@ NightglassSnapshot idPlayer::CaptureNightglassSnapshot() {
 
 	idEntity *frob = m_FrobEntity.GetEntity();
 	if ( frob ) {
+		snapshot.hasFrob = true;
 		idStr frobName;
 		if ( frob->spawnArgs.GetString( "inv_name", "", frobName ) && !frobName.IsEmpty() ) {
 			const char *translated = common->Translate( frobName.c_str() );
 			snapshot.frobName = translated ? translated : frobName;
-			snapshot.hasFrob = true;
+		}
+
+		// Read the player's actual binding for the frob action instead of
+		// hard-coding a key in the HUD.  Mouse buttons get a compact label.
+		const idStr frobCommand = va( "_impulse%d", IMPULSE_FROB );
+		for ( int key = 0; key < 256; key++ ) {
+			const char *binding = idKeyInput::GetBinding( key );
+			if ( !binding || idStr::Icmp( binding, frobCommand.c_str() ) != 0 ) {
+				continue;
+			}
+			if ( key == K_MOUSE1 ) {
+				snapshot.frobKey = "LMB";
+			} else if ( key == K_MOUSE2 ) {
+				snapshot.frobKey = "RMB";
+			} else if ( key == K_MOUSE3 ) {
+				snapshot.frobKey = "MMB";
+			} else if ( key == K_MWHEELUP ) {
+				snapshot.frobKey = "WHEEL UP";
+			} else if ( key == K_MWHEELDOWN ) {
+				snapshot.frobKey = "WHEEL DOWN";
+			} else {
+				snapshot.frobKey = idKeyInput::KeyNumToString( key, false );
+				snapshot.frobKey.ToUpper();
+			}
+			break;
 		}
 	}
 	return snapshot;
@@ -899,6 +926,9 @@ void idPlayer::DumpNightglassState() {
 		snapshot.weapon.c_str(), snapshot.ammo, snapshot.kitCount, snapshot.timesSeen, snapshot.playSeconds
 	);
 	common->Printf( "nightglass_hud visible=%d\n", g_showHud.GetBool() ? 1 : 0 );
+	if ( snapshot.hasFrob ) {
+		common->Printf( "nightglass_frob key=\"%s\" name=\"%s\"\n", snapshot.frobKey.c_str(), snapshot.frobName.c_str() );
+	}
 	for ( int i = 0; i < snapshot.markerCount; i++ ) {
 		common->Printf( "nightglass_marker[%d] target=\"%s\" primary=%d pos=\"%.2f %.2f %.2f\"\n",
 			i, snapshot.markers[i].targetName.c_str(), snapshot.markers[i].primary ? 1 : 0,
@@ -963,9 +993,30 @@ void NightglassHud::Draw( const NightglassSnapshot &snapshot ) {
 	Rect( 959.25f, 549.0f, 1.5f, 14.0f, Paper( 0.23f ) );
 
 	if ( snapshot.hasFrob ) {
-		idStr prompt = "[E]  USE  -  ";
-		prompt += snapshot.frobName;
-		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 15.0f, 960.0f, 588.0f, prompt.c_str(), Paper( 0.95f ), 2 );
+		idStr keyLabel = snapshot.frobKey.IsEmpty() ? "FROB" : snapshot.frobKey;
+		keyLabel.ToUpper();
+		idStr action = "INTERACT";
+		if ( !snapshot.frobName.IsEmpty() ) {
+			action += "  -  ";
+			action += snapshot.frobName;
+		}
+
+		const float keyFont = 16.0f;
+		const float actionFont = 15.5f;
+		const float keyWidth = Max( 36.0f, TextWidth( g_nightglassDisplayFont.fontInfoMedium, 24.0f, keyFont, keyLabel.c_str() ) + 20.0f );
+		const float keyHeight = 28.0f;
+		const float actionWidth = TextWidth( g_nightglassBodyFont.fontInfoMedium, 24.0f, actionFont, action.c_str() );
+		const float gap = 13.0f;
+		const float totalWidth = keyWidth + gap + actionWidth;
+		const float x = 960.0f - totalWidth * 0.5f;
+		const float y = 568.0f;
+
+		Rect( x - 12.0f, y - 6.0f, totalWidth + 24.0f, keyHeight + 12.0f, Night( 0.78f ) );
+		Rect( x - 12.0f, y - 6.0f, 3.0f, keyHeight + 12.0f, BrassHi( 0.86f ) );
+		Rect( x, y, keyWidth, keyHeight, Paper( 0.95f ) );
+		FrameRect( x, y, keyWidth, keyHeight, 1.2f, BrassHi( 0.96f ) );
+		DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, keyFont, x + keyWidth * 0.5f, y + 20.0f, keyLabel.c_str(), Night( 1.0f ), 2 );
+		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, actionFont, x + keyWidth + gap, y + 20.0f, action.c_str(), Paper( 0.98f ) );
 	}
 }
 

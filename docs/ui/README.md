@@ -45,6 +45,7 @@ the local player and mission:
 | Health | player `health` / `maxHealth` |
 | Equipped item | current weapon item, including its real ammo when it uses ammo |
 | Consumables | up to two real stackable, non-weapon inventory items; the strip is omitted when the mission gives none |
+| Reticle interaction prompt | `m_FrobEntity` when a real frob target is under the reticle; target text from `inv_name`, key label from the player's current `IMPULSE_FROB` binding |
 | Quiet status | `CMissionData::GetNumberTimesPlayerSeen()`; the copy is "undetected" only at zero |
 | Mission timer | the live `idGameLocal::m_GamePlayTimer` |
 
@@ -87,6 +88,16 @@ without a second shadow copy of every glyph) and each radar border is drawn
 once. The earlier doubled appearance came from redundant shadow/keyline passes
 and a second perimeter-edge layer, not from a duplicated HUD call.
 
+When a real frob target is under the reticle, the prompt appears just below the
+reticle as a filled keycap plus `INTERACT` (and the target name when the entity
+provides `inv_name`). The key is not hard-coded: `IMPULSE_FROB`'s current
+binding is read from `idKeyInput`, with mouse buttons labelled `LMB`, `RMB` or
+`MMB`. In the mission verification at `1165 -712 217.5` (`ROOM_4`) the prompt
+showed `RMB  INTERACT`; the binding was also confirmed in the live console as
+`bind "MOUSE2" "_impulse41"`.
+
+![Live contextual key prompt on a frobable target in A New Job](review/hud-anewjob-prompt.png)
+
 The HUD is drawn as a normal player overlay through the engine's `renderSystem`
 2D path, using self-hosted bitmap atlases generated from the licensed Barlow
 files already in `docs/ui/fonts`. The atlases live under
@@ -109,17 +120,17 @@ mission   Official 1: A New Job
 map       maps/prologue9.map
 location  Generic_Streets
 objective Find your way to Canonbury Tavern and get inside.
-position  333.18 -1604.81 11.82   yaw 88.30
+position  333.77 -1603.39 11.89   yaw 88.30
 health    100 / 100
-light     0.138 -> 14% exposure, "HIDDEN IN SHADOW"
+light     0.142 -> 14% exposure, "HIDDEN IN SHADOW"
 equipped  Unwielded (unmodified direct-start capture; see the wheel note above)
 kit       none (the real opening inventory has no stackable non-weapon item)
 seen      0
 markers   2: inn_objective (primary) and mission_end
-clock     00:25
+clock     01:13
 ```
 
-The radar legend therefore reads `2 MARKED / 1505 u`: the two exposed
+The radar legend therefore reads `2 MARKED / 1503 u`: the two exposed
 objective targets are on the rim, with the primary one closer to north-east.
 The white border network comes from the mission-wide AAS cache, clipped to the
 radar. The close-up shows the markers and those borders more clearly:

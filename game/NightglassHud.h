@@ -59,6 +59,7 @@ struct NightglassSnapshot {
 	unsigned int		playSeconds;
 	bool				hasFrob;
 	idStr				frobName;
+	idStr				frobKey;
 };
 
 class NightglassHud {
