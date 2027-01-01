@@ -193,7 +193,7 @@ architectural benefit. See [Root layout](docs/engine/ROOT_LAYOUT.md).
 - Cleanup evidence and status: [REPO_AUDIT.md](docs/engine/REPO_AUDIT.md)
 - Agent and contributor rules: [AGENTS.md](AGENTS.md)
 - Official assets and prebuilt third-party artefacts stay ignored in this
-  repository. They are archived with manifests and licences in the private
+  repository. They are archived with manifests, catalogs and licences in the
   Hugging Face dataset
   [vecnode/darkmod-assets](https://huggingface.co/datasets/vecnode/darkmod-assets).
   The former public GitHub list has been retired. See

@@ -1,4 +1,4 @@
-# Assets plan: ignored runtime inputs plus a private Hugging Face dataset
+# Assets plan: ignored runtime inputs plus a public Hugging Face dataset
 
 Status: active on 2027-01-01. This replaces the earlier list-only GitHub
 `darkmod-assets` arrangement.
@@ -11,10 +11,11 @@ vecnode/darkmod-engine (GitHub)
   runtime/                  ignored: official development packages + local test state
   thirdparty/artefacts/     ignored: prebuilt third-party build inputs
 
-vecnode/darkmod-assets (Hugging Face Dataset, private for now)
+vecnode/darkmod-assets (Hugging Face Dataset, public)
   runtime/                  the installed .pk4 packages
   thirdparty/artefacts/     the installed prebuilt third-party inputs
   manifest/                 package/artefact hashes and snapshot facts
+  catalog/                  files, props and entity definitions index
   licenses/                 upstream licence text
   README.md, CHANGELOG.md   dataset card, usage and version history
 ```
@@ -27,7 +28,7 @@ downloadable assets.
 
 ## Current snapshot
 
-The initial private dataset was imported from the installed development set
+The initial dataset was imported from the installed development set
 `dev17649-11412` on 2027-01-01:
 
 | Part | Files | Bytes |
@@ -52,6 +53,20 @@ The dataset keeps:
   with paths relative to the engine repository root;
 - `manifest/snapshot.json` — counts, byte totals and provenance.
 
+The `catalog/` folder indexes the contents without extracting any asset:
+
+- `catalog/files.csv` — all 26,162 archive rows (`file_type`, `format`,
+  `category`, `package`, `path`, `bytes`);
+- `catalog/props.csv` — the 3,364 mesh rows with a practical `category` and
+  `subject` (characters, furniture, stairs, tables, ...);
+- `catalog/entities.csv` — 2,428 parsed `entityDef` entries with editor folder,
+  usage text, direct model and inheritance name;
+- `catalog/summary.json` and `catalog/README.md` — totals, column definitions
+  and filter examples.
+
+The catalog is derived read-only from the installed packages. The asset
+archives were not changed; `package` + `path` is the row key in `files.csv`.
+
 Every staged file was hashed locally and checked against the installed package
 inventory before upload. A restore should compare the downloaded file's SHA-256
 with the manifest before the file is used. This is an integrity record, not a
@@ -59,8 +74,8 @@ trust-on-first-use signature.
 
 ## Restoring a build environment
 
-From the engine repository root, on a machine signed in to a Hugging Face
-account that can read the private dataset:
+From the engine repository root (the dataset is public, so no account is
+required):
 
 ```powershell
 hf download vecnode/darkmod-assets --repo-type dataset --local-dir .\darkmod-deps
@@ -94,11 +109,11 @@ and CMake files define the supported build matrix.
    out the previous tag or commit.
 6. Only then copy verified files into local ignored build directories.
 
-The dataset is **private** at present. Upstream asset terms still apply:
-The Dark Mod content is generally CC BY-NC-SA 3.0, mission packages may have
-their own author terms, and third-party licences travel with their artefacts.
-Publishing a later dataset or making this one public requires checking those
-terms first; being publicly downloadable is not an open-source licence.
+The dataset is public. Upstream asset terms still apply: The Dark Mod content
+is generally CC BY-NC-SA 3.0, mission packages may have their own author terms,
+and third-party licences travel with their artefacts. Making content
+downloadable does not change its licence; future assets should be reviewed
+before publication. The dataset does not claim ownership or a relicense.
 
 ## Boundaries
 

@@ -35,7 +35,7 @@ changing code or repository configuration.
 - [docs/engine/REPO_AUDIT.md](docs/engine/REPO_AUDIT.md) for what is needed and
   which files are cleanup candidates.
 - [docs/engine/ASSETS_PLAN.md](docs/engine/ASSETS_PLAN.md) for the ignored
-  runtime inputs and the private Hugging Face asset dataset.
+  runtime inputs and the public Hugging Face asset dataset.
 
 ## Working agreement
 
@@ -57,14 +57,14 @@ changing code or repository configuration.
 ## Local runnable inputs
 
 - Official development assets belong in ignored `runtime/`. Never add them to
-  the `darkmod-engine` Git history. They are archived in the private Hugging
+  the `darkmod-engine` Git history. They are archived in the public Hugging
   Face dataset `vecnode/darkmod-assets`.
 - Prebuilt third-party libraries belong in ignored `thirdparty/artefacts/`.
   The same Hugging Face dataset carries the installed artefact tree; it is
   never committed here.
 - The former public GitHub `darkmod-assets` list has been retired. The Hugging
-  Face dataset keeps the package manifests, hashes, licences and provenance,
-  and is private while the upstream redistribution terms are reviewed.
+  Face dataset keeps the package manifests, catalogs, hashes, licences and
+  provenance. Upstream asset terms still apply.
 
 ## Windows build
 
