@@ -38,7 +38,7 @@ the local player and mission:
 |---|---|
 | Mission/place line | `CModInfo::displayName` and the HUD location state |
 | Primary objective | first visible, applicable, mandatory incomplete objective in `CMissionData` |
-| Radar borders | `idAAS::GetWallEdges` from the player's area and surrounding same-floor areas, clipped to the radar disc and cached at 2 Hz |
+| Radar borders | a mission-wide `idAAS::GetWallEdges` cache built once per map, independent of player position; the radar transforms and clips it to the circular view |
 | Minimap objective markers | every visible, applicable, active objective that names an `info_tdm_objective_location` target |
 | Player arrow, map rotation | player origin and `viewAngles.yaw`; the radar is heading-up |
 | Light/visibility | the same smoothed `m_fBlendColVal` value that feeds `lightgem_val` |
@@ -48,15 +48,16 @@ the local player and mission:
 | Quiet status | `CMissionData::GetNumberTimesPlayerSeen()`; the copy is "undetected" only at zero |
 | Mission timer | the live `idGameLocal::m_GamePlayTimer` |
 
-The radar reveals no guard positions. Its border layer spans 900 game units
-around the player and is built from the same-floor AAS area boundaries, so
-neighbouring buildings and side passages fill the whole disc. Segments are
-clipped against the radar circle, not dropped when both ends fall outside it.
-Objective markers for off-radar targets clamp to the rim. A primary marker is a
-larger filled brass diamond with a halo; other active objective markers are
-smaller. The legend gives the marker count and the primary objective's distance
-in game units. Completed, invisible and inapplicable objectives are not plotted,
-and neither are active objectives that have no named location target.
+The radar reveals no guard positions. Its border layer is an off-white,
+mission-wide AAS edge cache built once per map. Player position and heading
+only transform and clip that same set to the 900-unit radar window; moving or
+turning never regenerates the cache around the player. Segments are clipped
+against the radar circle, not dropped when both ends fall outside it. Objective
+markers for off-radar targets clamp to the rim. A primary marker is a larger
+filled brass diamond with a halo; other active objective markers are smaller.
+The legend gives the marker count and the primary objective's distance in game
+units. Completed, invisible and inapplicable objectives are not plotted, and
+neither are active objectives that have no named location target.
 
 Two developer aids make the slice testable:
 
@@ -77,7 +78,7 @@ The painter is single-pass. `NightglassHud::Draw` is called once per frame from
 `idPlayer::DrawHUD`; labels are drawn once (the opaque panels carry contrast,
 without a second shadow copy of every glyph) and each radar border is drawn
 once. The earlier doubled appearance came from redundant shadow/keyline passes
-and a second collision-contour border layer, not from a duplicated HUD call.
+and a second perimeter-edge layer, not from a duplicated HUD call.
 
 The HUD is drawn as a normal player overlay through the engine's `renderSystem`
 2D path, using self-hosted bitmap atlases generated from the licensed Barlow
@@ -101,22 +102,28 @@ mission   Official 1: A New Job
 map       maps/prologue9.map
 location  Generic_Streets
 objective Find your way to Canonbury Tavern and get inside.
-position  333.22 -1604.72 11.82   yaw 88.30
+position  333.19 -1604.79 11.82   yaw 88.30
 health    100 / 100
 light     0.141 -> 14% exposure, "HIDDEN IN SHADOW"
 equipped  Unwielded (unmodified direct-start capture; see the wheel note above)
 kit       none (the real opening inventory has no stackable non-weapon item)
 seen      0
 markers   2: inn_objective (primary) and mission_end
-clock     00:33
+clock     00:10
 ```
 
 The radar legend therefore reads `2 MARKED / 1505 u`: the two exposed
 objective targets are on the rim, with the primary one closer to north-east.
-The full-disc border network comes from the surrounding same-floor AAS areas.
-The close-up shows the markers and those borders more clearly:
+The white border network comes from the mission-wide AAS cache, clipped to the
+radar. The close-up shows the markers and those borders more clearly:
 
 ![Radar detail from the in-engine A New Job frame](review/hud-anewjob-radar.png)
+
+The cache was checked at two positions in the same mission: the street frame
+above and the objective room at `1204 -377 -12.5` (`ROOM_DOWN`). The diagnostic
+reported the same complete set at both places (`areas=2521`, `returned=8106`,
+`drawn=2461`); only the player transform and the 900-unit clipped view changed.
+No player-position filter is applied to the stored edges.
 
 To reproduce this build locally:
 

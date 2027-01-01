@@ -29,9 +29,8 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "Objectives/Objective.h"
 #include "ai/AAS.h"
 
-#include <algorithm>
 #include <string>
-#include <utility>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -44,10 +43,10 @@ const float DESIGN_TO_VIRTUAL_Y = 480.0f / 1080.0f;
 const float RADAR_CENTER_X = 211.0f;
 const float RADAR_CENTER_Y = 872.0f;
 const float RADAR_RADIUS = 137.0f;
-// Wide enough to show neighbouring walls and side passages across the whole
-// radar face, not just the corridor the player is standing in.
+// The edge set is built for the whole mission and cached.  This is only the
+// radius of that full map that the circular display shows around the player.
 const float RADAR_RANGE = 900.0f;
-const int RADAR_EDGE_LIMIT = 1536;
+const int RADAR_EDGE_LIMIT = 32768;
 
 struct RadarEdge {
 	idVec3 a;
@@ -62,8 +61,7 @@ const idMaterial *g_nightglassWhite = NULL;
 
 idList<RadarEdge> g_radarEdges;
 idStr g_radarEdgesMap;
-idVec3 g_radarEdgesOrigin;
-int g_radarEdgesRefreshTime = 0;
+bool g_radarEdgesInitialised = false;
 int g_lastRadarArea = 0;
 int g_lastRadarEdgeCount = 0;
 int g_lastRadarReturnedCount = 0;
@@ -316,14 +314,16 @@ static void InitPainter() {
 }
 
 /**
-* Refresh the small local radar cache from the player's reachable AAS area.
-* GetWallEdges only returns boundaries of walkable space, never the AI list.
+* Build the radar's AAS wall-edge cache for the entire mission, once per map.
+*
+* Player origin and heading are deliberately not inputs to this function: the
+* same full-map edge set is reused everywhere.  Only the radar transform and
+* the circular display clip are allowed to depend on the player's position.
+* GetWallEdges returns floor-plan boundaries, never the AI list.
 **/
-static void RefreshRadarEdges( const NightglassSnapshot &snapshot ) {
+static void RefreshRadarEdges( const idStr &mapName ) {
 	g_radarEdges.Clear();
-	g_radarEdgesMap = snapshot.mapName;
-	g_radarEdgesOrigin = snapshot.origin;
-	g_radarEdgesRefreshTime = gameLocal.time;
+	g_radarEdgesMap = mapName;
 	g_lastRadarArea = 0;
 	g_lastRadarEdgeCount = 0;
 	g_lastRadarReturnedCount = 0;
@@ -332,89 +332,40 @@ static void RefreshRadarEdges( const NightglassSnapshot &snapshot ) {
 	if ( !aas ) {
 		return;
 	}
-	const idBounds bounds = idBounds( snapshot.origin ).Expand( RADAR_RANGE );
-	int area = aas->PointReachableAreaNum( snapshot.origin, idBounds( snapshot.origin ).Expand( 32.0f ), AREA_REACHABLE_WALK );
-	if ( area <= 0 ) {
-		area = aas->PointReachableAreaNum( snapshot.origin, idBounds( snapshot.origin ).Expand( 32.0f ), AREA_REACHABLE_WALK | AREA_REACHABLE_FLY );
-	}
-	if ( area <= 0 ) {
+	const int numAreas = aas->GetNumAreas();
+	if ( numAreas <= 0 ) {
 		return;
 	}
-	g_lastRadarArea = area;
 
-	int edgeNumbers[RADAR_EDGE_LIMIT];
-	const int count = aas->GetWallEdges( area, bounds, TFL_WALK, edgeNumbers, RADAR_EDGE_LIMIT );
-	g_lastRadarReturnedCount = count;
-	idList<int> seenEdges;
-	seenEdges.Reserve( count );
-	for ( int i = 0; i < count; i++ ) {
-		const int edgeNumber = abs( edgeNumbers[i] );
-		if ( seenEdges.FindIndex( edgeNumber ) >= 0 ) {
-			continue;
-		}
-		seenEdges.Append( edgeNumber );
-
-		RadarEdge edge;
-		aas->GetEdge( edgeNumber, edge.a, edge.b );
-		// Keep the list bounded even in very dense areas of a map.
-		if ( g_radarEdges.Num() >= RADAR_EDGE_LIMIT ) {
-			break;
-		}
-		g_radarEdges.Append( edge );
-	}
-	g_lastRadarEdgeCount = g_radarEdges.Num();
-
-	// The flood from the player's own area can leave out nearby parts of the
-	// same street grid when AAS areas are joined by a portal rather than a
-	// walk reachability.  Visit the surrounding same-floor areas as well so
-	// nearby building outlines and side passages are represented on the radar.
-	std::vector<std::pair<float, int> > nearbyAreas;
-	const int numAreas = aas->GetNumAreas();
-	for ( int areaIndex = 1; areaIndex < numAreas; areaIndex++ ) {
+	// Use TFL_WALK for boundaries only.  With this flag GetWallEdges treats
+	// walkable links as passages and leaves doors, ledges and jump edges in the
+	// outline, which is what makes the map read as rooms and streets.  Asking
+	// each area for its own bounds keeps each call local and, because every
+	// area is visited, still builds the complete mission-wide edge set.
+	const int localEdgeLimit = 2048;
+	std::vector<int> localEdges( localEdgeLimit );
+	std::unordered_set<int> seenEdges;
+	int rawEdgeCount = 0;
+	for ( int areaIndex = 1; areaIndex < numAreas && g_radarEdges.Num() < RADAR_EDGE_LIMIT; areaIndex++ ) {
 		const idBounds areaBounds = aas->GetAreaBounds( areaIndex );
-		if ( areaBounds[1].z < snapshot.origin.z - 96.0f || areaBounds[0].z > snapshot.origin.z + 160.0f ) {
+		if ( areaBounds[0].x > areaBounds[1].x || areaBounds[0].y > areaBounds[1].y || areaBounds[0].z > areaBounds[1].z ) {
 			continue;
 		}
-		const idVec3 center = ( areaBounds[0] + areaBounds[1] ) * 0.5f;
-		const float dx = center.x - snapshot.origin.x;
-		const float dy = center.y - snapshot.origin.y;
-		const float distanceSquared = dx * dx + dy * dy;
-		if ( distanceSquared <= RADAR_RANGE * RADAR_RANGE ) {
-			nearbyAreas.push_back( std::make_pair( distanceSquared, areaIndex ) );
-		}
-	}
-	std::sort( nearbyAreas.begin(), nearbyAreas.end() );
-
-	for ( size_t candidate = 0; candidate < nearbyAreas.size() && g_radarEdges.Num() < RADAR_EDGE_LIMIT; candidate++ ) {
-		int localEdges[256];
-		const int localCount = aas->GetWallEdges( nearbyAreas[candidate].second, bounds, TFL_WALK, localEdges, 256 );
-		for ( int i = 0; i < localCount && g_radarEdges.Num() < RADAR_EDGE_LIMIT; i++ ) {
+		g_lastRadarArea = areaIndex;
+		const int count = aas->GetWallEdges( areaIndex, areaBounds, TFL_WALK, localEdges.data(), localEdgeLimit );
+		rawEdgeCount += count;
+		for ( int i = 0; i < count && g_radarEdges.Num() < RADAR_EDGE_LIMIT; i++ ) {
 			const int edgeNumber = abs( localEdges[i] );
-			if ( seenEdges.FindIndex( edgeNumber ) >= 0 ) {
+			if ( !seenEdges.insert( edgeNumber ).second ) {
 				continue;
 			}
 			RadarEdge edge;
 			aas->GetEdge( edgeNumber, edge.a, edge.b );
-			// Ignore edges whose nearest point is well outside the radar.
-			const float edgeX = edge.b.x - edge.a.x;
-			const float edgeY = edge.b.y - edge.a.y;
-			const float edgeLengthSquared = edgeX * edgeX + edgeY * edgeY;
-			float t = 0.0f;
-			if ( edgeLengthSquared > 1e-4f ) {
-				t = idMath::ClampFloat( 0.0f, 1.0f,
-					( ( snapshot.origin.x - edge.a.x ) * edgeX + ( snapshot.origin.y - edge.a.y ) * edgeY ) / edgeLengthSquared );
-			}
-			const float nearestX = edge.a.x + edgeX * t - snapshot.origin.x;
-			const float nearestY = edge.a.y + edgeY * t - snapshot.origin.y;
-			if ( nearestX * nearestX + nearestY * nearestY > RADAR_RANGE * RADAR_RANGE ) {
-				continue;
-			}
-			seenEdges.Append( edgeNumber );
 			g_radarEdges.Append( edge );
 		}
 	}
+	g_lastRadarReturnedCount = rawEdgeCount;
 	g_lastRadarEdgeCount = g_radarEdges.Num();
-
 }
 
 static idVec2 WorldToRadar( const idVec3 &world, const NightglassSnapshot &snapshot, float *distanceOut = NULL ) {
@@ -509,19 +460,19 @@ static void DrawRadar( const NightglassSnapshot &snapshot ) {
 	Ring( cx, cy, 137.0f, 1.5f, Paper( 0.38f ), 72 );
 
 	// Fine range rings and heading spokes.
-	Ring( cx, cy, 92.0f, 0.9f, Verdigris( 0.15f ), 48 );
-	Ring( cx, cy, 47.0f, 0.9f, Verdigris( 0.15f ), 40 );
+	Ring( cx, cy, 92.0f, 0.9f, Paper( 0.11f ), 48 );
+	Ring( cx, cy, 47.0f, 0.9f, Paper( 0.11f ), 40 );
 	for ( int i = 0; i < 4; i++ ) {
 		const float angle = DEG2RAD( 45.0f + 90.0f * i );
 		const idVec2 dir = DirectionToRadar( idMath::Cos( angle ), idMath::Sin( angle ), snapshot.viewAngles.yaw );
-		Line( idVec2( cx, cy ), idVec2( cx + dir.x * 134.0f, cy + dir.y * 134.0f ), 0.9f, Verdigris( 0.075f ) );
+		Line( idVec2( cx, cy ), idVec2( cx + dir.x * 134.0f, cy + dir.y * 134.0f ), 0.9f, Paper( 0.055f ) );
 	}
 
-	// Refresh at 2 Hz, or immediately after moving far enough that the cached
-	// local geometry would be centred on the wrong spot.
-	if ( snapshot.mapName != g_radarEdgesMap || ( snapshot.origin - g_radarEdgesOrigin ).LengthSqr() > 110.0f * 110.0f
-		|| g_radarEdgesRefreshTime == 0 || gameLocal.time - g_radarEdgesRefreshTime > 500 || gameLocal.time < g_radarEdgesRefreshTime ) {
-		RefreshRadarEdges( snapshot );
+	// The edge cache is mission-wide and depends only on the map.  Moving or
+	// turning changes the transform and the clipped window, never the cache.
+	if ( !g_radarEdgesInitialised || snapshot.mapName != g_radarEdgesMap ) {
+		g_radarEdgesInitialised = true;
+		RefreshRadarEdges( snapshot.mapName );
 	}
 
 	const float scale = RADAR_RADIUS / RADAR_RANGE;
@@ -537,7 +488,7 @@ static void DrawRadar( const NightglassSnapshot &snapshot ) {
 		}
 		const idVec2 start( cx + clippedA.x, cy + clippedA.y );
 		const idVec2 end( cx + clippedB.x, cy + clippedB.y );
-		Line( start, end, 1.7f, Verdigris( 0.82f ) );
+		Line( start, end, 1.65f, Paper( 0.76f ) );
 	}
 
 	float primaryDistance = -1.0f;
@@ -959,7 +910,7 @@ void idPlayer::DumpNightglassState() {
 			}
 		}
 	}
-	common->Printf( "nightglass_radar area=%d returned=%d drawn=%d\n", g_lastRadarArea, g_lastRadarReturnedCount, g_lastRadarEdgeCount );
+	common->Printf( "nightglass_radar areas=%d returned=%d drawn=%d\n", g_lastRadarArea, g_lastRadarReturnedCount, g_lastRadarEdgeCount );
 }
 
 void NightglassHud::Draw( const NightglassSnapshot &snapshot ) {
