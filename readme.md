@@ -196,6 +196,8 @@ architectural benefit. See [Root layout](docs/engine/ROOT_LAYOUT.md).
   repository. They are archived with manifests, catalogs and licences in the
   Hugging Face dataset
   [vecnode/darkmod-assets](https://huggingface.co/datasets/vecnode/darkmod-assets).
+  Its mesh previews can be browsed with pictures in the
+  [Dark Mod Asset Atlas](https://huggingface.co/spaces/vecnode/darkmod-asset-atlas).
   The former public GitHub list has been retired. See
   [ASSETS_PLAN.md](docs/engine/ASSETS_PLAN.md).
 

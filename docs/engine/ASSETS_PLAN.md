@@ -16,6 +16,8 @@ vecnode/darkmod-assets (Hugging Face Dataset, public)
   thirdparty/artefacts/     the installed prebuilt third-party inputs
   manifest/                 package/artefact hashes and snapshot facts
   catalog/                  files, props and entity definitions index
+  previews/meshes/          rendered 512 px mesh thumbnails
+  viewer/meshes.parquet     image table for the Hugging Face Dataset Viewer
   licenses/                 upstream licence text
   README.md, CHANGELOG.md   dataset card, usage and version history
 ```
@@ -72,6 +74,40 @@ inventory before upload. A restore should compare the downloaded file's SHA-256
 with the manifest before the file is used. This is an integrity record, not a
 trust-on-first-use signature.
 
+## Mesh preview atlas
+
+The public preview layer shows what the catalog describes. Open the interactive
+[Dark Mod Asset Atlas](https://huggingface.co/spaces/vecnode/darkmod-asset-atlas)
+to search names, categories, subjects, entity descriptions and paths, and to
+filter by category, subject or format. The
+[Dataset Viewer table](https://huggingface.co/datasets/vecnode/darkmod-assets/viewer/meshes/train)
+shows the same rows with an image column.
+
+The preview release adds:
+
+- `previews/meshes/**` — 3,360 PNG previews, 512×512 RGBA, 463,045,057 bytes
+  in total. The `preview` column of the CSV is authoritative. Normally a
+  preview path is the archive mesh path with its extension changed to `.png`;
+  five basenames that exist as both `.ase` and `.lwo` keep the source extension
+  in the preview filename so the two pictures do not overwrite each other.
+- `catalog/mesh-previews.csv` — 3,364 rows: the `props.csv` columns plus
+  `preview`, `preview_status`, `view`, `mode` and `triangles`.
+- `catalog/preview-summary.json` — counts, renderer facts and limits.
+- `viewer/meshes.parquet` — 3,360 rows with an embedded 384 px JPEG `image`
+  column and the same metadata.
+
+The previews are derived read-only from the installed `dev17649-11412`
+packages by an off-screen OpenGL renderer; no asset was extracted into, or
+modified in, the packages. The renderer uses each material's diffusemap (or
+its staged diffusemap, falling back to the editor image), applies no normal or
+specular maps, and scales each model to its own frame. Collision, shadow-volume
+and nodraw surfaces are excluded when the mesh has visible surfaces; the 83
+meshes with only hidden surfaces appear as neutral clay proxies. MD5 parts use
+the bind pose. Of the 3,360 unique previews, 3,277 are visible-surface renders
+and 83 are collision proxies; there are no placeholder images in this release.
+The previews are derivative of the upstream assets and carry the same licence
+terms. `dev17649-11412-previews` marks this dataset snapshot.
+
 ## Restoring a build environment
 
 From the engine repository root (the dataset is public, so no account is
@@ -108,6 +144,11 @@ and CMake files define the supported build matrix.
    `dev17649-11412`). Never rewrite published history. Roll back by checking
    out the previous tag or commit.
 6. Only then copy verified files into local ignored build directories.
+
+When mesh content changes, regenerate the previews, `catalog/mesh-previews.csv`,
+`catalog/preview-summary.json` and `viewer/meshes.parquet` together, and update
+the viewer Space's `data.json`. The runtime packages remain the source of truth;
+the previews and their CSV derive from them.
 
 The dataset is public. Upstream asset terms still apply: The Dark Mod content
 is generally CC BY-NC-SA 3.0, mission packages may have their own author terms,
