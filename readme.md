@@ -192,10 +192,11 @@ architectural benefit. See [Root layout](docs/engine/ROOT_LAYOUT.md).
 - `darkmod` naming rules: [NAMING.md](docs/engine/NAMING.md)
 - Cleanup evidence and status: [REPO_AUDIT.md](docs/engine/REPO_AUDIT.md)
 - Agent and contributor rules: [AGENTS.md](AGENTS.md)
-- Official assets stay in ignored `runtime/`; the public
-  [darkmod-assets](https://github.com/vecnode/darkmod-assets) repository is
-  only a tracking list (package names, sizes, entry counts, hashes). It
-  contains no asset files and no developer/credit information. See
+- Official assets and prebuilt third-party artefacts stay ignored in this
+  repository. They are archived with manifests and licences in the private
+  Hugging Face dataset
+  [vecnode/darkmod-assets](https://huggingface.co/datasets/vecnode/darkmod-assets).
+  The former public GitHub list has been retired. See
   [ASSETS_PLAN.md](docs/engine/ASSETS_PLAN.md).
 
 There is no GitHub Actions, AppVeyor, or scheduled CI in this repository.
@@ -210,4 +211,4 @@ The upstream source is a composite work: GPLv3-or-later with additional Doom
 Read [license.txt](license.txt) and [notice.md](notice.md). Fork modifications
 are provided under the same GPLv3-or-later terms, subject to the original
 notices. Game assets are not part of this repository and remain under their
-own official terms; the public asset inventory does not relicense them.
+own official terms; the asset dataset does not relicense them.

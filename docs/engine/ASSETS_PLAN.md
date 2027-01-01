@@ -1,103 +1,109 @@
-# Assets plan: local dev runtime plus a public list
+# Assets plan: ignored runtime inputs plus a private Hugging Face dataset
 
-Status: active on 2026-12-31. The earlier idea of an original-art content
-repository is withdrawn.
+Status: active on 2027-01-01. This replaces the earlier list-only GitHub
+`darkmod-assets` arrangement.
 
 ## Chosen arrangement
 
 ```text
-C:\Users\luisarandas\Desktop\github\
-  darkmod-engine\
-    runtime\             official dev assets, local engine binaries, test configs
-    build\               compiler output
-    ...
-  darkmod-assets\        public tracking repository: a list only
+vecnode/darkmod-engine (GitHub)
+  source, build files, documentation
+  runtime/                  ignored: official development packages + local test state
+  thirdparty/artefacts/     ignored: prebuilt third-party build inputs
+
+vecnode/darkmod-assets (Hugging Face Dataset, private for now)
+  runtime/                  the installed .pk4 packages
+  thirdparty/artefacts/     the installed prebuilt third-party inputs
+  manifest/                 package/artefact hashes and snapshot facts
+  licenses/                 upstream licence text
+  README.md, CHANGELOG.md   dataset card, usage and version history
 ```
 
-There are only two repositories in this arrangement:
+The engine source stays on GitHub. The asset dataset is the content store; it
+is not a second source-code repository. The former lightweight GitHub
+`darkmod-assets` index has been retired because the Hugging Face dataset keeps
+its CSV under `manifest/assets.csv` and replaces it as the single source of
+downloadable assets.
 
-1. **`darkmod-engine`** owns the engine source and all local build/test
-   machinery. Its ignored `runtime/` directory holds the official game
-   development assets and can also hold the built executable and local test
-   settings.
-2. **`darkmod-assets`** is a public, lightweight index. It records what the
-   official asset set contains so changes can be noticed and reviewed. It does
-   not need to store the asset binaries and is not a second content-development
-   repository.
+## Current snapshot
 
-The assets themselves stay local, for development and testing only. They are
-not committed to `darkmod-engine`, and the public list repository contains no
-asset files.
+The initial private dataset was imported from the installed development set
+`dev17649-11412` on 2027-01-01:
 
-## Local runtime
+| Part | Files | Bytes |
+|---|---:|---:|
+| `runtime/**/*.pk4` | 67 | 5,118,148,120 |
+| `thirdparty/artefacts/**` | 1,203 | 134,625,077 |
+| **Total** | **1,270** | **5,252,773,197** |
 
-The runtime directory is ignored by Git. It is an installation of the
-official development asset set, downloaded with the official installer. It is
-disposable and can be recreated from that installer. The first test runtime
-was installed on 2026-12-31 as the 2.15 dev set `dev17649-11412`.
+The runtime count includes 64 core packages and the three mission packages
+`fms/newjob`, `fms/stlucia`, and `fms/training_mission`. The package set
+contains 26,162 zip entries. Local configuration, saves, logs, screenshots,
+built engine output and the game executable are excluded.
 
-Expected contents include the game's `.pk4` archives, installed helper files,
-local configuration, logs, and the official executable. Later, the fork's own
-build is copied there for a real smoke test. Local saves, downloaded
-configuration, and logs must never enter either repository.
+## Manifests and verification
 
-The engine's default game directory will point at `darkmod-engine/runtime`, not
-at a sibling `darkmod` directory. The build-system change belongs with the
-root-layout work. Until that work is applied, the upstream default is still
-`../darkmod`.
+The dataset keeps:
 
-## Public list repository
+- `manifest/assets.csv` — the original list schema:
+  `set,path,bytes,entries,sha256` for every runtime package;
+- `manifest/thirdparty-artefacts.csv` — `path,bytes,sha256` for every artefact;
+- `manifest/build-inputs.csv` — combined `component,path,bytes,sha256` rows
+  with paths relative to the engine repository root;
+- `manifest/snapshot.json` — counts, byte totals and provenance.
 
-The public repository is [vecnode/darkmod-assets](https://github.com/vecnode/darkmod-assets).
-Its initial form is intentionally small:
+Every staged file was hashed locally and checked against the installed package
+inventory before upload. A restore should compare the downloaded file's SHA-256
+with the manifest before the file is used. This is an integrity record, not a
+trust-on-first-use signature.
 
-```text
-darkmod-assets\
-  readme.md
-  assets.csv
+## Restoring a build environment
+
+From the engine repository root, on a machine signed in to a Hugging Face
+account that can read the private dataset:
+
+```powershell
+hf download vecnode/darkmod-assets --repo-type dataset --local-dir .\darkmod-deps
 ```
 
-`assets.csv` is a machine-readable inventory derived from the installed
-development packages. The initial snapshot contains 67 packages, 5,118,148,120
-bytes on disk, and 26,162 package entries. A row records:
+Copy `darkmod-deps/runtime/` into the engine's ignored `runtime/`, and
+`darkmod-deps/thirdparty/artefacts/` into the ignored `thirdparty/artefacts/`.
+Do not copy the dataset README, manifest or licence folder into the engine
+source tree. The normal local Windows build then applies:
 
-- the package filename relative to the runtime;
-- its byte size;
-- the number of entries inside it;
-- its SHA-256, computed from the installed package;
-- the official version or asset-set identifier the row describes.
+```powershell
+cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 -DWITH_TOOLS=OFF
+cmake --build build/windows --config Release --parallel
+```
 
-It must not include developer names, email addresses, authorship fields,
-credits, contributor histories, or other personal information. The list is
-about assets, not people. No binary asset, extracted art, map, sound, mission
-archive, or configuration file is published there.
+The bundled artefact tree contains headers and libraries for several targets;
+the verification recorded here was the Windows x64 build. Other platforms still
+need their normal toolchain and upstream platform artefacts. The engine source
+and CMake files define the supported build matrix.
 
-The readme should say plainly that the repository is an inventory only, that
-the asset files remain governed by their official upstream terms, and that
-the list is not a relicense. A factual list of names and sizes is not a
-substitute for any attribution or other obligation that applies to the assets
-themselves.
+## Updating and replacing assets
 
-## Keeping the list current
+1. Install or stage a new official asset set in a local staging directory.
+2. Recompute bytes, zip entry counts and SHA-256 for each package; add rows
+   with the new set identifier. Recompute hashes for changed third-party files.
+3. Update `manifest/`, `manifest/snapshot.json` and `CHANGELOG.md`.
+4. Upload to the dataset with Hugging Face's large-folder path so unchanged
+   content is not re-transferred, then verify a clean download by hash.
+5. Tag the snapshot with its asset-set identifier (for example
+   `dev17649-11412`). Never rewrite published history. Roll back by checking
+   out the previous tag or commit.
+6. Only then copy verified files into local ignored build directories.
 
-1. Install or update the official development build in the local
-   `darkmod-engine/runtime`.
-2. Regenerate the inventory from the installed top-level `.pk4` packages.
-3. Commit the changed list to `darkmod-assets`; do not copy packages into its
-   working tree.
-4. Treat a changed package, size, or hash as a prompt to look at the
-   corresponding upstream change in the engine's sync digest.
-
-The list is independent of the engine's `main` branch. It can be refreshed
-after either an upstream asset update or a deliberate local test-runtime
-refresh. It should never be used as a source from which the engine silently
-installs or trusts binaries.
+The dataset is **private** at present. Upstream asset terms still apply:
+The Dark Mod content is generally CC BY-NC-SA 3.0, mission packages may have
+their own author terms, and third-party licences travel with their artefacts.
+Publishing a later dataset or making this one public requires checking those
+terms first; being publicly downloadable is not an open-source licence.
 
 ## Boundaries
 
-- `darkmod-engine/runtime/` is local test data, not a publishing area.
-- `darkmod-assets/` is a list and provenance summary, not an artifact store.
-- The engine repository has no content repository, no submodule, and no asset
-  binaries.
-- An asset is never copied into `main`; the earlier source-review gate now
-  applies only to engine code.
+- Assets and prebuilt artefacts are never committed to `darkmod-engine`.
+- Asset downloads and build caches are not part of engine source history.
+- The engine repository has no asset submodule and no GitHub content mirror.
+- The dataset does not include local state or claim ownership or a relicense of
+  upstream content.
