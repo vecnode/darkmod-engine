@@ -60,6 +60,8 @@ struct NightglassSnapshot {
 	bool				hasFrob;
 	idStr				frobName;
 	idStr				frobKey;
+	bool				isGrabbing;
+	idStr				grabName;
 };
 
 class NightglassHud {

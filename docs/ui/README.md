@@ -46,6 +46,7 @@ the local player and mission:
 | Equipped item | current weapon item, including its real ammo when it uses ammo |
 | Consumables | up to two real stackable, non-weapon inventory items; the strip is omitted when the mission gives none |
 | Reticle interaction prompt | `m_FrobEntity` when a real frob target is under the reticle; target text from `inv_name`, key label from the player's current `IMPULSE_FROB` binding |
+| Grab state | `m_bGrabberActive` and `CGrabber::GetSelected()`; shows `NOT GRABBING` or `GRABBING / <held item>` under the detection line |
 | Quiet status | `CMissionData::GetNumberTimesPlayerSeen()`; the copy is "undetected" only at zero |
 | Mission timer | the live `idGameLocal::m_GamePlayTimer` |
 
@@ -77,10 +78,11 @@ The engine automation test confirmed those live bindings with `bind`, then exerc
 the same next/previous usercmds while the HUD was on: they toggled the enabled
 Blackjack and Unwielded weapon slots and the bottom-right label followed.
 
-The bottom-right loadout is deliberately compact: a 408x82 design-pixel plate
-with the same top border and right accent treatment as the top-right panel,
+The bottom-right loadout is deliberately compact: a 408x100 design-pixel plate
+with the same top border, right accent treatment and size as the top-right
+panel (the right plate gained 18 pixels in height for the new grab-state line),
 a 44-pixel equipment tile, 28-pixel selected-item label and a short condition
-bar. It occupies much less of the frame than the first draft.
+bar. It still occupies much less of the frame than the first draft.
 
 The painter is single-pass. `NightglassHud::Draw` is called once per frame from
 `idPlayer::DrawHUD`; labels are drawn once (the opaque panels carry contrast,
@@ -89,12 +91,20 @@ once. The earlier doubled appearance came from redundant shadow/keyline passes
 and a second perimeter-edge layer, not from a duplicated HUD call.
 
 When a real frob target is under the reticle, the prompt appears just below the
-reticle as a filled keycap plus `INTERACT` (and the target name when the entity
-provides `inv_name`). The key is not hard-coded: `IMPULSE_FROB`'s current
-binding is read from `idKeyInput`, with mouse buttons labelled `LMB`, `RMB` or
-`MMB`. In the mission verification at `1165 -712 217.5` (`ROOM_4`) the prompt
-showed `RMB  INTERACT`; the binding was also confirmed in the live console as
-`bind "MOUSE2" "_impulse41"`.
+reticle as a dark, brass-framed keycap with light text plus `INTERACT` (and the
+target name when the entity provides `inv_name`). The key is not hard-coded:
+`IMPULSE_FROB`'s current binding is read from `idKeyInput`, with mouse buttons
+spelled out as `LEFT MOUSE`, `RIGHT MOUSE` or `MIDDLE MOUSE`. In the mission
+verification at `1165 -712 217.5` (`ROOM_4`) the prompt showed
+`RIGHT MOUSE  INTERACT - Rothwick's Diary`; the binding was also confirmed in
+the live console as `bind "MOUSE2" "_impulse41"`.
+
+The top-right plate now has a third line under `UNDETECTED`: `NOT GRABBING`, or
+`GRABBING / <name>` when `CGrabber` currently holds an object (the state comes
+from `m_bGrabberActive` / `GetSelected()`, not from whether the mouse button
+was last pressed). This line makes the grab/drop behaviour visible while you
+learn the right-click hold. At the street capture the real state was
+`grabbing=0`.
 
 ![Live contextual key prompt on a frobable target in A New Job](review/hud-anewjob-prompt.png)
 
@@ -120,17 +130,18 @@ mission   Official 1: A New Job
 map       maps/prologue9.map
 location  Generic_Streets
 objective Find your way to Canonbury Tavern and get inside.
-position  333.77 -1603.39 11.89   yaw 88.30
+position  333.20 -1604.78 11.82   yaw 88.30
 health    100 / 100
-light     0.142 -> 14% exposure, "HIDDEN IN SHADOW"
+light     0.138 -> 14% exposure, "HIDDEN IN SHADOW"
 equipped  Unwielded (unmodified direct-start capture; see the wheel note above)
 kit       none (the real opening inventory has no stackable non-weapon item)
 seen      0
 markers   2: inn_objective (primary) and mission_end
-clock     01:13
+clock     00:35
+grab      not grabbing
 ```
 
-The radar legend therefore reads `2 MARKED / 1503 u`: the two exposed
+The radar legend therefore reads `2 MARKED / 1505 u`: the two exposed
 objective targets are on the rim, with the primary one closer to north-east.
 The white border network comes from the mission-wide AAS cache, clipped to the
 radar. The close-up shows the markers and those borders more clearly:

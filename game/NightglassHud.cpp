@@ -28,6 +28,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "Objectives/MissionData.h"
 #include "Objectives/Objective.h"
 #include "ai/AAS.h"
+#include "Grabber.h"
 #include "../framework/KeyInput.h"
 
 #include <string>
@@ -617,9 +618,9 @@ static void DrawLoadout( const NightglassSnapshot &snapshot ) {
 	const idVec4 healthColor = snapshot.health <= 30 ? Alert( 1.0f ) : Verdigris( 1.0f );
 
 	// Match the top-right panel's 408x82 footprint and edge treatment.
-	Rect( 1484.0f, 954.0f, 408.0f, 82.0f, Night( 0.72f ) );
-	Rect( 1484.0f, 954.0f, 408.0f, 1.2f, Paper( 0.20f ) );
-	Rect( 1888.0f, 954.0f, 4.0f, 82.0f, healthColor );
+	Rect( 1484.0f, 936.0f, 408.0f, 100.0f, Night( 0.72f ) );
+	Rect( 1484.0f, 936.0f, 408.0f, 1.2f, Paper( 0.20f ) );
+	Rect( 1888.0f, 936.0f, 4.0f, 100.0f, healthColor );
 
 	// Condition/health at the far right.
 	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, right, 981.0f, "CONDITION", Muted( 0.98f ), 1 );
@@ -744,6 +745,8 @@ NightglassSnapshot idPlayer::CaptureNightglassSnapshot() {
 	snapshot.hasFrob = false;
 	snapshot.frobName = "";
 	snapshot.frobKey = "";
+	snapshot.isGrabbing = false;
+	snapshot.grabName = "";
 
 	if ( gameLocal.m_MissionManager ) {
 		CModInfoPtr modInfo = gameLocal.m_MissionManager->GetCurrentModInfo();
@@ -890,11 +893,11 @@ NightglassSnapshot idPlayer::CaptureNightglassSnapshot() {
 				continue;
 			}
 			if ( key == K_MOUSE1 ) {
-				snapshot.frobKey = "LMB";
+				snapshot.frobKey = "LEFT MOUSE";
 			} else if ( key == K_MOUSE2 ) {
-				snapshot.frobKey = "RMB";
+				snapshot.frobKey = "RIGHT MOUSE";
 			} else if ( key == K_MOUSE3 ) {
-				snapshot.frobKey = "MMB";
+				snapshot.frobKey = "MIDDLE MOUSE";
 			} else if ( key == K_MWHEELUP ) {
 				snapshot.frobKey = "WHEEL UP";
 			} else if ( key == K_MWHEELDOWN ) {
@@ -904,6 +907,19 @@ NightglassSnapshot idPlayer::CaptureNightglassSnapshot() {
 				snapshot.frobKey.ToUpper();
 			}
 			break;
+		}
+	}
+
+	CGrabber *grabber = gameLocal.m_Grabber;
+	idEntity *grabbed = grabber ? grabber->GetSelected() : NULL;
+	snapshot.isGrabbing = grabbed != NULL || m_bGrabberActive;
+	if ( grabbed ) {
+		idStr grabLabel;
+		if ( grabbed->spawnArgs.GetString( "inv_name", "", grabLabel ) && !grabLabel.IsEmpty() ) {
+			const char *translated = common->Translate( grabLabel.c_str() );
+			snapshot.grabName = translated ? translated : grabLabel;
+		} else {
+			snapshot.grabName = "OBJECT";
 		}
 	}
 	return snapshot;
@@ -929,6 +945,7 @@ void idPlayer::DumpNightglassState() {
 	if ( snapshot.hasFrob ) {
 		common->Printf( "nightglass_frob key=\"%s\" name=\"%s\"\n", snapshot.frobKey.c_str(), snapshot.frobName.c_str() );
 	}
+	common->Printf( "nightglass_grab grabbing=%d name=\"%s\"\n", snapshot.isGrabbing ? 1 : 0, snapshot.grabName.c_str() );
 	for ( int i = 0; i < snapshot.markerCount; i++ ) {
 		common->Printf( "nightglass_marker[%d] target=\"%s\" primary=%d pos=\"%.2f %.2f %.2f\"\n",
 			i, snapshot.markers[i].targetName.c_str(), snapshot.markers[i].primary ? 1 : 0,
@@ -969,16 +986,25 @@ void NightglassHud::Draw( const NightglassSnapshot &snapshot ) {
 	// Top-right consequence and mission clock, both from live mission data.
 	const bool unseen = snapshot.timesSeen == 0;
 	const idStr clock = FormatClock( snapshot.playSeconds );
-	Rect( 1484.0f, 30.0f, 408.0f, 82.0f, Night( 0.72f ) );
+	Rect( 1484.0f, 30.0f, 408.0f, 100.0f, Night( 0.72f ) );
 	Rect( 1484.0f, 30.0f, 408.0f, 1.2f, Paper( 0.20f ) );
-	Rect( 1888.0f, 30.0f, 4.0f, 82.0f, unseen ? Verdigris( 0.88f ) : Alert( 0.90f ) );
-	DrawLabel( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 31.0f, 1864.0f, 70.0f, clock.c_str(), Paper( 0.99f ), 1 );
-	const float clockWidth = TextWidth( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 31.0f, clock.c_str() );
-	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 1864.0f - clockWidth - 15.0f, 65.0f, "MISSION TIME", Muted( 0.98f ), 1 );
+	Rect( 1888.0f, 30.0f, 4.0f, 100.0f, unseen ? Verdigris( 0.88f ) : Alert( 0.90f ) );
+	DrawLabel( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 30.0f, 1864.0f, 69.0f, clock.c_str(), Paper( 0.99f ), 1 );
+	const float clockWidth = TextWidth( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 30.0f, clock.c_str() );
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 1864.0f - clockWidth - 15.0f, 64.0f, "MISSION TIME", Muted( 0.98f ), 1 );
 	DrawLabel(
-		g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.5f, 1864.0f, 99.0f,
+		g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.5f, 1864.0f, 92.0f,
 		unseen ? "UNDETECTED  /  NO ONE HAS SEEN YOU" : "SEEN  /  YOU HAVE BEEN SEEN",
 		unseen ? Verdigris( 0.98f ) : Alert( 0.98f ), 1
+	);
+	idStr grabLine = snapshot.isGrabbing ? "GRABBING" : "NOT GRABBING";
+	if ( snapshot.isGrabbing && !snapshot.grabName.IsEmpty() ) {
+		grabLine += "  /  ";
+		grabLine += Upper( snapshot.grabName );
+	}
+	DrawFittedLabel(
+		g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.5f, 10.0f, 1864.0f, 115.0f,
+		grabLine.c_str(), snapshot.isGrabbing ? BrassHi( 0.98f ) : Muted( 0.92f ), 1, 380.0f
 	);
 
 	DrawVisibility( snapshot );
@@ -1001,10 +1027,10 @@ void NightglassHud::Draw( const NightglassSnapshot &snapshot ) {
 			action += snapshot.frobName;
 		}
 
-		const float keyFont = 16.0f;
+		const float keyFont = 15.5f;
 		const float actionFont = 15.5f;
-		const float keyWidth = Max( 36.0f, TextWidth( g_nightglassDisplayFont.fontInfoMedium, 24.0f, keyFont, keyLabel.c_str() ) + 20.0f );
-		const float keyHeight = 28.0f;
+		const float keyWidth = Max( 36.0f, TextWidth( g_nightglassDisplayFont.fontInfoMedium, 24.0f, keyFont, keyLabel.c_str() ) + 22.0f );
+		const float keyHeight = 30.0f;
 		const float actionWidth = TextWidth( g_nightglassBodyFont.fontInfoMedium, 24.0f, actionFont, action.c_str() );
 		const float gap = 13.0f;
 		const float totalWidth = keyWidth + gap + actionWidth;
@@ -1013,9 +1039,9 @@ void NightglassHud::Draw( const NightglassSnapshot &snapshot ) {
 
 		Rect( x - 12.0f, y - 6.0f, totalWidth + 24.0f, keyHeight + 12.0f, Night( 0.78f ) );
 		Rect( x - 12.0f, y - 6.0f, 3.0f, keyHeight + 12.0f, BrassHi( 0.86f ) );
-		Rect( x, y, keyWidth, keyHeight, Paper( 0.95f ) );
-		FrameRect( x, y, keyWidth, keyHeight, 1.2f, BrassHi( 0.96f ) );
-		DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, keyFont, x + keyWidth * 0.5f, y + 20.0f, keyLabel.c_str(), Night( 1.0f ), 2 );
+		Rect( x, y, keyWidth, keyHeight, Rgb( 17, 36, 40, 1.0f ) );
+		FrameRect( x, y, keyWidth, keyHeight, 1.4f, BrassHi( 0.96f ) );
+		DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, keyFont, x + keyWidth * 0.5f, y + 21.0f, keyLabel.c_str(), Paper( 1.0f ), 2 );
 		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, actionFont, x + keyWidth + gap, y + 20.0f, action.c_str(), Paper( 0.98f ) );
 	}
 }
