@@ -53,16 +53,22 @@ mission-wide AAS edge cache built once per map. Player position and heading
 only transform and clip that same set to the 900-unit radar window; moving or
 turning never regenerates the cache around the player. Segments are clipped
 against the radar circle, not dropped when both ends fall outside it. Objective
-markers for off-radar targets clamp to the rim. A primary marker is a larger
-filled brass diamond with a halo; other active objective markers are smaller.
-The legend gives the marker count and the primary objective's distance in game
-units. Completed, invisible and inapplicable objectives are not plotted, and
-neither are active objectives that have no named location target.
+markers for off-radar targets clamp to the rim. Both marker sizes use a solid
+brass fill over a dark border so the interior stays visible over the white map
+lines; the primary one is larger and has a halo. The legend gives the marker
+count and the primary objective's distance in game units. Completed, invisible
+and inapplicable objectives are not plotted, and neither are active objectives
+that have no named location target.
 
 Two developer aids make the slice testable:
 
 - `tdm_ui_nightglass 0|1` switches between the classic HUD and Nightglass.
 - `nightglass_state` prints the current snapshot without changing the game.
+
+`Tab` is bound to the `toggleHud` command after the key-binding file loads. It
+toggles `g_showHud`, so it hides and restores the HUD (or the classic HUD when
+Nightglass is off). The automation test exercised the actual Tab binding in
+the running mission and confirmed `visible=1 -> 0 -> 1`.
 
 The existing mouse-wheel binds are not replaced by the HUD: `MWHEELUP` is
 `_impulse15` (previous weapon) and `MWHEELDOWN` is `_impulse14` (next weapon).
@@ -70,9 +76,10 @@ The engine automation test confirmed those live bindings with `bind`, then exerc
 the same next/previous usercmds while the HUD was on: they toggled the enabled
 Blackjack and Unwielded weapon slots and the bottom-right label followed.
 
-The bottom-right loadout is deliberately compact: a 638x70 design-pixel plate
-with a 44-pixel equipment tile, 28-pixel selected-item label and a short
-condition bar. It occupies much less of the frame than the first draft.
+The bottom-right loadout is deliberately compact: a 408x82 design-pixel plate
+with the same top border and right accent treatment as the top-right panel,
+a 44-pixel equipment tile, 28-pixel selected-item label and a short condition
+bar. It occupies much less of the frame than the first draft.
 
 The painter is single-pass. `NightglassHud::Draw` is called once per frame from
 `idPlayer::DrawHUD`; labels are drawn once (the opaque panels carry contrast,
@@ -102,14 +109,14 @@ mission   Official 1: A New Job
 map       maps/prologue9.map
 location  Generic_Streets
 objective Find your way to Canonbury Tavern and get inside.
-position  333.19 -1604.79 11.82   yaw 88.30
+position  333.18 -1604.81 11.82   yaw 88.30
 health    100 / 100
-light     0.141 -> 14% exposure, "HIDDEN IN SHADOW"
+light     0.138 -> 14% exposure, "HIDDEN IN SHADOW"
 equipped  Unwielded (unmodified direct-start capture; see the wheel note above)
 kit       none (the real opening inventory has no stackable non-weapon item)
 seen      0
 markers   2: inn_objective (primary) and mission_end
-clock     00:10
+clock     00:25
 ```
 
 The radar legend therefore reads `2 MARKED / 1505 u`: the two exposed

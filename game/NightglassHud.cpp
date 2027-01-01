@@ -133,7 +133,8 @@ static void FillCircle( float cx, float cy, float radius, const idVec4 &color, i
 	for ( int i = 1; i <= segments; i++ ) {
 		const float angle = ( float )i * 2.0f * idMath::PI / ( float )segments;
 		const idVec2 next( cx + idMath::Cos( angle ) * radius, cy + idMath::Sin( angle ) * radius );
-		Tri( idVec2( cx, cy ), previous, next );
+		// DrawStretchTri flips winding; use the order that survives GUI culling.
+		Tri( idVec2( cx, cy ), next, previous );
 		previous = next;
 	}
 }
@@ -179,8 +180,8 @@ static void Diamond( float cx, float cy, float halfSize, const idVec4 &color, bo
 	const idVec2 left( cx - halfSize, cy );
 	if ( filled ) {
 		SetColor( color );
-		Tri( top, right, bottom );
-		Tri( top, bottom, left );
+		Tri( top, bottom, right );
+		Tri( top, left, bottom );
 	} else {
 		Line( top, right, thickness, color );
 		Line( right, bottom, thickness, color );
@@ -238,6 +239,15 @@ static void DrawText( const fontInfo_t &font, float baseEm, float emPx, float x,
 static void DrawLabel( const fontInfo_t &font, float baseEm, float emPx, float x, float baseline,
 	const char *text, const idVec4 &color, int alignment = 0 ) {
 	DrawText( font, baseEm, emPx, x, baseline, text, color, alignment );
+}
+
+static void DrawFittedLabel( const fontInfo_t &font, float baseEm, float maxEmPx, float minEmPx,
+	float x, float baseline, const char *text, const idVec4 &color, int alignment, float maxWidth ) {
+	float emPx = maxEmPx;
+	while ( emPx > minEmPx && TextWidth( font, baseEm, emPx, text ) > maxWidth ) {
+		emPx -= 0.5f;
+	}
+	DrawLabel( font, baseEm, emPx, x, baseline, text, color, alignment );
 }
 
 static std::vector<std::string> WrapText( const fontInfo_t &font, float baseEm, float emPx, float maxWidth, const char *text, int maxLines ) {
@@ -506,22 +516,24 @@ static void DrawRadar( const NightglassSnapshot &snapshot ) {
 		const float markerRadius = Min( distance, RADAR_RANGE ) * scale;
 		const idVec2 pos( cx + direction.x * markerRadius, cy + direction.y * markerRadius );
 		if ( objective.primary ) {
-			// Primary objective: a filled brass diamond with a readable halo.
+			// Primary objective: a solid brass diamond on a dark border so the
+			// interior reads clearly over the white floor-plan lines.
 			// Off-radar objectives stay on the rim but point outward.
-			Ring( pos.x, pos.y, 16.0f, 1.4f, BrassHi( 0.40f ), 24 );
-			Diamond( pos.x, pos.y, 11.0f, BrassHi( 0.64f ), false, 1.3f );
-			Diamond( pos.x, pos.y, 7.5f, BrassHi( 1.0f ), true );
+			Ring( pos.x, pos.y, 17.0f, 1.5f, BrassHi( 0.50f ), 28 );
+			Diamond( pos.x, pos.y, 13.0f, Night( 0.92f ), true );
+			Diamond( pos.x, pos.y, 10.0f, BrassHi( 1.0f ), true );
 			if ( distance > RADAR_RANGE ) {
 				const idVec2 tip = pos + direction * 13.0f;
 				const idVec2 base = pos + direction * 3.0f;
 				const idVec2 side( -direction.y * 5.0f, direction.x * 5.0f );
 				SetColor( BrassHi( 0.96f ) );
-				Tri( tip, base + side, base - side );
+				Tri( tip, base - side, base + side );
 			}
 		} else {
-			// Any other visible, active objective with a known target.
-			Diamond( pos.x, pos.y, 9.0f, Brass( 0.50f ), false, 1.1f );
-			Diamond( pos.x, pos.y, 5.3f, Brass( 0.98f ), true );
+			// Any other visible, active objective with a known target: solid
+			// brass fill with a dark keyline and a slightly smaller footprint.
+			Diamond( pos.x, pos.y, 10.0f, Night( 0.92f ), true );
+			Diamond( pos.x, pos.y, 7.2f, Brass( 1.0f ), true );
 		}
 	}
 
@@ -603,42 +615,44 @@ static void DrawLoadout( const NightglassSnapshot &snapshot ) {
 	const float right = 1864.0f;
 	const idVec4 healthColor = snapshot.health <= 30 ? Alert( 1.0f ) : Verdigris( 1.0f );
 
-	// Compact bottom-right instrument plate.  It is intentionally narrower
-	// and shorter than the first pass so it stays out of the play space.
-	Rect( 1254.0f, 966.0f, 638.0f, 70.0f, Night( 0.78f ) );
-	Rect( 1254.0f, 966.0f, 638.0f, 1.1f, Paper( 0.22f ) );
-	Rect( 1888.0f, 966.0f, 4.0f, 70.0f, healthColor );
+	// Match the top-right panel's 408x82 footprint and edge treatment.
+	Rect( 1484.0f, 954.0f, 408.0f, 82.0f, Night( 0.72f ) );
+	Rect( 1484.0f, 954.0f, 408.0f, 1.2f, Paper( 0.20f ) );
+	Rect( 1888.0f, 954.0f, 4.0f, 82.0f, healthColor );
 
 	// Condition/health at the far right.
-	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, right, 988.0f, "CONDITION", Muted( 0.98f ), 1 );
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, right, 981.0f, "CONDITION", Muted( 0.98f ), 1 );
 	idStr healthText;
 	sprintf( healthText, "%d", snapshot.health );
-	DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 27.0f, right, 1016.0f, healthText.c_str(), Paper( 0.98f ), 1 );
-	const float healthLeft = 1768.0f;
-	Rect( healthLeft, 1024.0f, 96.0f, 3.5f, Paper( 0.18f ) );
+	DrawLabel( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 29.0f, right, 1015.0f, healthText.c_str(), Paper( 0.98f ), 1 );
+	const float healthLeft = 1778.0f;
+	Rect( healthLeft, 1024.0f, 86.0f, 3.5f, Paper( 0.18f ) );
 	const float healthFraction = snapshot.maxHealth > 0 ? idMath::ClampFloat( 0.0f, 1.0f, snapshot.health / ( float )snapshot.maxHealth ) : 0.0f;
-	Rect( healthLeft, 1024.0f, 96.0f * healthFraction, 3.5f, healthColor );
+	Rect( healthLeft, 1024.0f, 86.0f * healthFraction, 3.5f, healthColor );
 
-	// Two real inventory items, right-aligned beside the condition block.
+	// Real kit items get a narrow middle column so the whole plate stays the
+	// same size as the status panel at the top right.
+	const float kitRight = 1770.0f;
+	const float kitMaxWidth = 78.0f;
 	for ( int i = 0; i < snapshot.kitCount && i < 2; i++ ) {
-		const float itemRight = 1752.0f - i * 94.0f;
-		idStr name = Upper( snapshot.kit[i].name );
-		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.0f, itemRight, 991.0f, name.c_str(), Muted( 0.98f ), 1 );
+		idStr line = Upper( snapshot.kit[i].name );
 		idStr count;
-		sprintf( count, "x%d", snapshot.kit[i].count );
-		DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 20.0f, itemRight, 1020.0f, count.c_str(), Paper( 0.98f ), 1 );
+		sprintf( count, " x%d", snapshot.kit[i].count );
+		line += count;
+		DrawFittedLabel( g_nightglassDisplayFont.fontInfoSmall, 12.0f, 12.5f, 8.5f,
+			kitRight, 982.0f + i * 18.0f, line.c_str(), Muted( 0.96f ), 1, kitMaxWidth );
 	}
 
 	// The equipped item and a small generic silhouette.
-	const float boxX = 1274.0f;
-	const float boxY = 978.0f;
+	const float boxX = 1500.0f;
+	const float boxY = 972.0f;
 	Rect( boxX, boxY, 44.0f, 44.0f, Night( 0.72f ) );
 	FrameRect( boxX, boxY, 44.0f, 44.0f, 1.0f, Paper( 0.30f ) );
 	Line( idVec2( boxX + 13.0f, boxY + 32.0f ), idVec2( boxX + 29.0f, boxY + 12.0f ), 2.8f, Paper( 0.96f ) );
 	Line( idVec2( boxX + 24.0f, boxY + 18.0f ), idVec2( boxX + 33.0f, boxY + 25.0f ), 2.0f, Brass( 0.96f ) );
 	Line( idVec2( boxX + 11.0f, boxY + 32.0f ), idVec2( boxX + 18.0f, boxY + 36.0f ), 1.8f, Muted( 0.80f ) );
 
-	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, boxX + 56.0f, 989.0f, "EQUIPPED", Muted( 0.98f ) );
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, boxX + 56.0f, 982.0f, "EQUIPPED", Muted( 0.98f ) );
 	idStr equipped = snapshot.weapon;
 	if ( snapshot.ammo >= 0 ) {
 		idStr ammo;
@@ -647,11 +661,11 @@ static void DrawLoadout( const NightglassSnapshot &snapshot ) {
 	}
 	equipped = Upper( equipped );
 	float equippedSize = 28.0f;
-	const float equippedMaxWidth = ( snapshot.kitCount > 0 ? 1568.0f : 1752.0f ) - ( boxX + 56.0f );
+	const float equippedMaxWidth = ( snapshot.kitCount > 0 ? kitRight - kitMaxWidth - 10.0f : kitRight - 6.0f ) - ( boxX + 56.0f );
 	while ( equippedSize > 19.0f && TextWidth( g_nightglassDisplayFont.fontInfoLarge, 48.0f, equippedSize, equipped.c_str() ) > equippedMaxWidth ) {
 		equippedSize -= 1.0f;
 	}
-	DrawLabel( g_nightglassDisplayFont.fontInfoLarge, 48.0f, equippedSize, boxX + 56.0f, 1017.0f, equipped.c_str(), Paper( 0.98f ) );
+	DrawLabel( g_nightglassDisplayFont.fontInfoLarge, 48.0f, equippedSize, boxX + 56.0f, 1015.0f, equipped.c_str(), Paper( 0.98f ) );
 }
 
 static void DrawObjective( const NightglassSnapshot &snapshot ) {
@@ -884,6 +898,7 @@ void idPlayer::DumpNightglassState() {
 		snapshot.markerCount, position.c_str(), snapshot.health, snapshot.maxHealth, snapshot.lightgem,
 		snapshot.weapon.c_str(), snapshot.ammo, snapshot.kitCount, snapshot.timesSeen, snapshot.playSeconds
 	);
+	common->Printf( "nightglass_hud visible=%d\n", g_showHud.GetBool() ? 1 : 0 );
 	for ( int i = 0; i < snapshot.markerCount; i++ ) {
 		common->Printf( "nightglass_marker[%d] target=\"%s\" primary=%d pos=\"%.2f %.2f %.2f\"\n",
 			i, snapshot.markers[i].targetName.c_str(), snapshot.markers[i].primary ? 1 : 0,

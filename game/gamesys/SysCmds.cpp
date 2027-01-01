@@ -3670,6 +3670,11 @@ void Cmd_SetGameTime_f(const idCmdArgs& args) {
 	common->Printf("Game time reset to %d\n", newValue);
 }
 
+static void Cmd_ToggleHud_f( const idCmdArgs &args ) {
+	g_showHud.SetBool( !g_showHud.GetBool() );
+	common->Printf( "HUD %s\n", g_showHud.GetBool() ? "shown" : "hidden" );
+}
+
 /*
 =================
 idGameLocal::InitConsoleCommands
@@ -3704,6 +3709,7 @@ void idGameLocal::InitConsoleCommands( void ) {
 	cmdSystem->AddCommand( "where",					Cmd_GetViewpos_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"prints the current view position:  x y z   pitch yaw roll" );
 	cmdSystem->AddCommand( "getviewpos",			Cmd_GetViewpos_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"prints the current view position:  x y z   pitch yaw roll" );
 	cmdSystem->AddCommand( "nightglass_state",		Cmd_NightglassState_f,		CMD_FL_GAME,				"prints the live read-only Nightglass HUD snapshot" );
+	cmdSystem->AddCommand( "toggleHud",				Cmd_ToggleHud_f,			CMD_FL_GAME,				"toggles the in-game HUD visibility" );
 	cmdSystem->AddCommand( "setviewpos",			Cmd_SetViewpos_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"sets the current view position:  [x y z] or [x y z yaw] or [x y z pitch yaw]" );
 	cmdSystem->AddCommand( "teleport",				Cmd_Teleport_f,				CMD_FL_GAME|CMD_FL_CHEAT,	"teleports the player to an entity location", idGameLocal::ArgCompletion_EntityName );
 	cmdSystem->AddCommand( "teleportArea",			Cmd_TeleportArea_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"teleports the player to area with given number" );
@@ -3824,6 +3830,10 @@ void idGameLocal::InitConsoleCommands( void ) {
 
 	cmdSystem->AddCommand( "getGameTime",			Cmd_GetGameTime_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"prints current game time (gameLocal.time) in milliseconds" );
 	cmdSystem->AddCommand( "setGameTime",			Cmd_SetGameTime_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"assigns specified value in milliseconds to game time (gameLocal.time)\nnote: this is unsafe!" );
+
+	// Dedicated HUD toggle.  This deliberately runs after DarkmodKeybinds.cfg
+	// has been loaded so existing configurations get the Tab binding too.
+	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "bind TAB toggleHud\n" );
 }
 
 /*
