@@ -38,7 +38,7 @@ the local player and mission:
 |---|---|
 | Mission/place line | `CModInfo::displayName` and the HUD location state |
 | Primary objective | first visible, applicable, mandatory incomplete objective in `CMissionData` |
-| Radar borders | `idAAS::GetWallEdges` from the player's area and surrounding same-floor areas, plus a local collision-trace wall contour, clipped to the radar disc and cached at 2 Hz |
+| Radar borders | `idAAS::GetWallEdges` from the player's area and surrounding same-floor areas, clipped to the radar disc and cached at 2 Hz |
 | Minimap objective markers | every visible, applicable, active objective that names an `info_tdm_objective_location` target |
 | Player arrow, map rotation | player origin and `viewAngles.yaw`; the radar is heading-up |
 | Light/visibility | the same smoothed `m_fBlendColVal` value that feeds `lightgem_val` |
@@ -49,15 +49,14 @@ the local player and mission:
 | Mission timer | the live `idGameLocal::m_GamePlayTimer` |
 
 The radar reveals no guard positions. Its border layer spans 900 game units
-around the player. It combines same-floor AAS area boundaries (so neighbouring
-buildings and side passages fill the whole disc) with a 72-ray collision contour
-of the player's immediate walls. Segments are clipped against the radar circle,
-not dropped when both ends fall outside it. Objective markers for off-radar
-targets clamp to the rim. A primary marker is a larger filled brass diamond with
-a halo; other active objective markers are smaller. The legend gives the marker
-count and the primary objective's distance in game units. Completed, invisible
-and inapplicable objectives are not plotted, and neither are active objectives
-that have no named location target.
+around the player and is built from the same-floor AAS area boundaries, so
+neighbouring buildings and side passages fill the whole disc. Segments are
+clipped against the radar circle, not dropped when both ends fall outside it.
+Objective markers for off-radar targets clamp to the rim. A primary marker is a
+larger filled brass diamond with a halo; other active objective markers are
+smaller. The legend gives the marker count and the primary objective's distance
+in game units. Completed, invisible and inapplicable objectives are not plotted,
+and neither are active objectives that have no named location target.
 
 Two developer aids make the slice testable:
 
@@ -73,6 +72,12 @@ Blackjack and Unwielded weapon slots and the bottom-right label followed.
 The bottom-right loadout is deliberately compact: a 638x70 design-pixel plate
 with a 44-pixel equipment tile, 28-pixel selected-item label and a short
 condition bar. It occupies much less of the frame than the first draft.
+
+The painter is single-pass. `NightglassHud::Draw` is called once per frame from
+`idPlayer::DrawHUD`; labels are drawn once (the opaque panels carry contrast,
+without a second shadow copy of every glyph) and each radar border is drawn
+once. The earlier doubled appearance came from redundant shadow/keyline passes
+and a second collision-contour border layer, not from a duplicated HUD call.
 
 The HUD is drawn as a normal player overlay through the engine's `renderSystem`
 2D path, using self-hosted bitmap atlases generated from the licensed Barlow
@@ -96,21 +101,20 @@ mission   Official 1: A New Job
 map       maps/prologue9.map
 location  Generic_Streets
 objective Find your way to Canonbury Tavern and get inside.
-position  333.18 -1604.81 11.82   yaw 88.30
+position  333.22 -1604.72 11.82   yaw 88.30
 health    100 / 100
-light     0.139 -> 14% exposure, "HIDDEN IN SHADOW"
-equipped  Blackjack (selected with the wheel-bound previous-weapon impulse)
+light     0.141 -> 14% exposure, "HIDDEN IN SHADOW"
+equipped  Unwielded (unmodified direct-start capture; see the wheel note above)
 kit       none (the real opening inventory has no stackable non-weapon item)
 seen      0
 markers   2: inn_objective (primary) and mission_end
-clock     00:09
+clock     00:33
 ```
 
 The radar legend therefore reads `2 MARKED / 1505 u`: the two exposed
 objective targets are on the rim, with the primary one closer to north-east.
-The full-disc border network comes from the surrounding same-floor AAS areas
-and the local collision contour. The close-up shows the markers and those
-borders more clearly:
+The full-disc border network comes from the surrounding same-floor AAS areas.
+The close-up shows the markers and those borders more clearly:
 
 ![Radar detail from the in-engine A New Job frame](review/hud-anewjob-radar.png)
 
@@ -129,13 +133,12 @@ position; `tdm_show_viewpos` was left at `0` for the saved frame. Those two
 commands only affect the test session, not the saved mission or the HUD data.
 
 `+map` is a developer shortcut: it skips the normal briefing/shop pass that
-populates New Job's starting equipment. For the HUD/input capture the mission's
-standard starting Blackjack was therefore enabled through a temporary test
-hook; that hook is not committed. A plain `+map` launch will show `Unwielded`
-because only the always-enabled unarmed slot exists. Starting the mission
-through the normal menu/shop flow populates the real starting loadout. The
-first slice is verified at 1920x1080 only; 16:10 and 21:9 scaling and the
-mission-library reskin remain design work.
+populates New Job's starting equipment. For the separate wheel-input check the
+mission's standard starting Blackjack was temporarily enabled (that hook is not
+committed); the final capture above is from the unmodified build and therefore
+shows `Unwielded`. Starting the mission through the normal menu/shop flow
+populates the real starting loadout. The first slice is verified at 1920x1080
+only; 16:10 and 21:9 scaling and the mission-library reskin remain design work.
 
 ## HUD
 

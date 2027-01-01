@@ -237,9 +237,8 @@ static void DrawText( const fontInfo_t &font, float baseEm, float emPx, float x,
 	}
 }
 
-static void DrawShadowedText( const fontInfo_t &font, float baseEm, float emPx, float x, float baseline,
+static void DrawLabel( const fontInfo_t &font, float baseEm, float emPx, float x, float baseline,
 	const char *text, const idVec4 &color, int alignment = 0 ) {
-	DrawText( font, baseEm, emPx, x + 1.5f, baseline + 1.8f, text, Rgb( 0, 0, 0, 0.72f ), alignment );
 	DrawText( font, baseEm, emPx, x, baseline, text, color, alignment );
 }
 
@@ -416,41 +415,6 @@ static void RefreshRadarEdges( const NightglassSnapshot &snapshot ) {
 	}
 	g_lastRadarEdgeCount = g_radarEdges.Num();
 
-	// AAS areas on a city street can be much larger than the radar footprint,
-	// leaving only a couple of perimeter edges visible.  Add a coarse local
-	// wall contour from collision traces so the minimap draws the alley or room
-	// the player is actually in, out to the edge of the radar range.
-	const int rayCount = 72;
-	const idVec3 rayOrigin = snapshot.origin + idVec3( 0.0f, 0.0f, 40.0f );
-	idEntity *ignore = gameLocal.GetLocalPlayer();
-	bool previousHit = false;
-	idVec3 previousPoint;
-	float previousDistance = 0.0f;
-	for ( int i = 0; i < rayCount && g_radarEdges.Num() < RADAR_EDGE_LIMIT; i++ ) {
-		const float angle = ( float )i * 2.0f * idMath::PI / ( float )rayCount;
-		const idVec3 direction( idMath::Cos( angle ), idMath::Sin( angle ), 0.0f );
-		trace_t trace;
-		const bool hit = gameLocal.clip.TracePoint(
-			trace, rayOrigin + direction * 8.0f, rayOrigin + direction * RADAR_RANGE, MASK_SOLID, ignore
-		);
-		if ( !hit ) {
-			previousHit = false;
-			continue;
-		}
-		const idVec3 hitPoint = trace.endpos;
-		const float dx = hitPoint.x - snapshot.origin.x;
-		const float dy = hitPoint.y - snapshot.origin.y;
-		const float distance = idMath::Sqrt( dx * dx + dy * dy );
-		if ( previousHit && idMath::Fabs( distance - previousDistance ) < RADAR_RANGE * 0.5f ) {
-			RadarEdge edge;
-			edge.a = previousPoint;
-			edge.b = hitPoint;
-			g_radarEdges.Append( edge );
-		}
-		previousHit = true;
-		previousPoint = hitPoint;
-		previousDistance = distance;
-	}
 }
 
 static idVec2 WorldToRadar( const idVec3 &world, const NightglassSnapshot &snapshot, float *distanceOut = NULL ) {
@@ -573,8 +537,6 @@ static void DrawRadar( const NightglassSnapshot &snapshot ) {
 		}
 		const idVec2 start( cx + clippedA.x, cy + clippedA.y );
 		const idVec2 end( cx + clippedB.x, cy + clippedB.y );
-		// Dark keyline first, then the walking-space boundary.
-		Line( start, end, 3.6f, Night( 0.60f ) );
 		Line( start, end, 1.7f, Verdigris( 0.82f ) );
 	}
 
@@ -632,7 +594,7 @@ static void DrawRadar( const NightglassSnapshot &snapshot ) {
 	if ( snapshot.markerCount > 0 ) {
 		Diamond( 67.0f, 1054.0f, 6.0f, BrassHi( 1.0f ), true );
 		const char *label = snapshot.markerCount > 1 ? "OBJECTIVES" : "PRIMARY OBJECTIVE";
-		DrawShadowedText( g_nightglassDisplayFont.fontInfoSmall, 12.0f, 23.0f, 83.0f, 1062.0f, label, Paper( 0.98f ) );
+		DrawLabel( g_nightglassDisplayFont.fontInfoSmall, 12.0f, 23.0f, 83.0f, 1062.0f, label, Paper( 0.98f ) );
 		if ( primaryDistance >= 0.0f ) {
 			idStr distanceText;
 			if ( snapshot.markerCount > 1 ) {
@@ -640,17 +602,17 @@ static void DrawRadar( const NightglassSnapshot &snapshot ) {
 			} else {
 				sprintf( distanceText, "%d u", ( int )primaryDistance );
 			}
-			DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 366.0f, 1062.0f, distanceText.c_str(), Muted( 0.98f ), 1 );
+			DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 366.0f, 1062.0f, distanceText.c_str(), Muted( 0.98f ), 1 );
 		} else {
 			idStr countText;
 			sprintf( countText, "%d MARKED", snapshot.markerCount );
-			DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 366.0f, 1062.0f, countText.c_str(), Muted( 0.98f ), 1 );
+			DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 366.0f, 1062.0f, countText.c_str(), Muted( 0.98f ), 1 );
 		}
 	} else if ( snapshot.hasObjective ) {
-		DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 83.0f, 1062.0f, "OBJECTIVE - NO MAP TARGET", Muted( 0.94f ) );
+		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 83.0f, 1062.0f, "OBJECTIVE - NO MAP TARGET", Muted( 0.94f ) );
 	}
 	if ( !snapshot.hasObjective && snapshot.markerCount == 0 ) {
-		DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 83.0f, 1062.0f, "NO ACTIVE OBJECTIVE", Muted( 0.94f ) );
+		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 83.0f, 1062.0f, "NO ACTIVE OBJECTIVE", Muted( 0.94f ) );
 		}
 }
 
@@ -680,10 +642,10 @@ static void DrawVisibility( const NightglassSnapshot &snapshot ) {
 	Arc( ex, ey, 17.0f, 25.0f, 155.0f, 2.0f, Paper( 0.80f ), 16 );
 	FillCircle( ex, ey, 4.1f, Verdigris( 1.0f ), 16 );
 
-	DrawShadowedText( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 22.0f, 120.0f, 677.0f, label, labelColor );
+	DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 22.0f, 120.0f, 677.0f, label, labelColor );
 	idStr detail;
 	sprintf( detail, "LIGHT EXPOSURE %02d%%", exposure );
-	DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 120.0f, 696.5f, detail.c_str(), Muted( 0.98f ) );
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 120.0f, 696.5f, detail.c_str(), Muted( 0.98f ) );
 }
 
 static void DrawLoadout( const NightglassSnapshot &snapshot ) {
@@ -697,10 +659,10 @@ static void DrawLoadout( const NightglassSnapshot &snapshot ) {
 	Rect( 1888.0f, 966.0f, 4.0f, 70.0f, healthColor );
 
 	// Condition/health at the far right.
-	DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, right, 988.0f, "CONDITION", Muted( 0.98f ), 1 );
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, right, 988.0f, "CONDITION", Muted( 0.98f ), 1 );
 	idStr healthText;
 	sprintf( healthText, "%d", snapshot.health );
-	DrawShadowedText( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 27.0f, right, 1016.0f, healthText.c_str(), Paper( 0.98f ), 1 );
+	DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 27.0f, right, 1016.0f, healthText.c_str(), Paper( 0.98f ), 1 );
 	const float healthLeft = 1768.0f;
 	Rect( healthLeft, 1024.0f, 96.0f, 3.5f, Paper( 0.18f ) );
 	const float healthFraction = snapshot.maxHealth > 0 ? idMath::ClampFloat( 0.0f, 1.0f, snapshot.health / ( float )snapshot.maxHealth ) : 0.0f;
@@ -710,10 +672,10 @@ static void DrawLoadout( const NightglassSnapshot &snapshot ) {
 	for ( int i = 0; i < snapshot.kitCount && i < 2; i++ ) {
 		const float itemRight = 1752.0f - i * 94.0f;
 		idStr name = Upper( snapshot.kit[i].name );
-		DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.0f, itemRight, 991.0f, name.c_str(), Muted( 0.98f ), 1 );
+		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.0f, itemRight, 991.0f, name.c_str(), Muted( 0.98f ), 1 );
 		idStr count;
 		sprintf( count, "x%d", snapshot.kit[i].count );
-		DrawShadowedText( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 20.0f, itemRight, 1020.0f, count.c_str(), Paper( 0.98f ), 1 );
+		DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 20.0f, itemRight, 1020.0f, count.c_str(), Paper( 0.98f ), 1 );
 	}
 
 	// The equipped item and a small generic silhouette.
@@ -725,7 +687,7 @@ static void DrawLoadout( const NightglassSnapshot &snapshot ) {
 	Line( idVec2( boxX + 24.0f, boxY + 18.0f ), idVec2( boxX + 33.0f, boxY + 25.0f ), 2.0f, Brass( 0.96f ) );
 	Line( idVec2( boxX + 11.0f, boxY + 32.0f ), idVec2( boxX + 18.0f, boxY + 36.0f ), 1.8f, Muted( 0.80f ) );
 
-	DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, boxX + 56.0f, 989.0f, "EQUIPPED", Muted( 0.98f ) );
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 12.5f, boxX + 56.0f, 989.0f, "EQUIPPED", Muted( 0.98f ) );
 	idStr equipped = snapshot.weapon;
 	if ( snapshot.ammo >= 0 ) {
 		idStr ammo;
@@ -738,7 +700,7 @@ static void DrawLoadout( const NightglassSnapshot &snapshot ) {
 	while ( equippedSize > 19.0f && TextWidth( g_nightglassDisplayFont.fontInfoLarge, 48.0f, equippedSize, equipped.c_str() ) > equippedMaxWidth ) {
 		equippedSize -= 1.0f;
 	}
-	DrawShadowedText( g_nightglassDisplayFont.fontInfoLarge, 48.0f, equippedSize, boxX + 56.0f, 1017.0f, equipped.c_str(), Paper( 0.98f ) );
+	DrawLabel( g_nightglassDisplayFont.fontInfoLarge, 48.0f, equippedSize, boxX + 56.0f, 1017.0f, equipped.c_str(), Paper( 0.98f ) );
 }
 
 static void DrawObjective( const NightglassSnapshot &snapshot ) {
@@ -765,7 +727,7 @@ static void DrawObjective( const NightglassSnapshot &snapshot ) {
 		heading += Upper( snapshot.location );
 	}
 	Diamond( 62.0f, 57.0f, 4.5f, BrassHi( 0.98f ), true );
-	DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 15.0f, 80.0f, 67.0f, heading.c_str(), Muted( 0.98f ) );
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 15.0f, 80.0f, 67.0f, heading.c_str(), Muted( 0.98f ) );
 
 	if ( snapshot.hasObjective ) {
 		const float cx = 83.0f;
@@ -774,9 +736,9 @@ static void DrawObjective( const NightglassSnapshot &snapshot ) {
 		Diamond( cx, cy, 28.0f, Brass( 0.74f ), false, 1.4f );
 		Diamond( cx, cy, 7.0f, BrassHi( 0.98f ), true );
 
-		DrawShadowedText( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 18.0f, 127.0f, 103.0f, "PRIMARY OBJECTIVE", BrassHi( 0.98f ) );
+		DrawLabel( g_nightglassDisplayFont.fontInfoMedium, 24.0f, 18.0f, 127.0f, 103.0f, "PRIMARY OBJECTIVE", BrassHi( 0.98f ) );
 		for ( size_t i = 0; i < lines.size(); i++ ) {
-			DrawShadowedText(
+			DrawLabel(
 				g_nightglassDisplayFont.fontInfoLarge, 48.0f, 33.0f,
 				127.0f, 142.0f + 36.0f * ( float )i, lines[i].c_str(), Paper( 0.99f )
 			);
@@ -1014,10 +976,10 @@ void NightglassHud::Draw( const NightglassSnapshot &snapshot ) {
 	Rect( 1484.0f, 30.0f, 408.0f, 82.0f, Night( 0.72f ) );
 	Rect( 1484.0f, 30.0f, 408.0f, 1.2f, Paper( 0.20f ) );
 	Rect( 1888.0f, 30.0f, 4.0f, 82.0f, unseen ? Verdigris( 0.88f ) : Alert( 0.90f ) );
-	DrawShadowedText( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 31.0f, 1864.0f, 70.0f, clock.c_str(), Paper( 0.99f ), 1 );
+	DrawLabel( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 31.0f, 1864.0f, 70.0f, clock.c_str(), Paper( 0.99f ), 1 );
 	const float clockWidth = TextWidth( g_nightglassDisplayFont.fontInfoLarge, 48.0f, 31.0f, clock.c_str() );
-	DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 1864.0f - clockWidth - 15.0f, 65.0f, "MISSION TIME", Muted( 0.98f ), 1 );
-	DrawShadowedText(
+	DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.0f, 1864.0f - clockWidth - 15.0f, 65.0f, "MISSION TIME", Muted( 0.98f ), 1 );
+	DrawLabel(
 		g_nightglassBodyFont.fontInfoMedium, 24.0f, 14.5f, 1864.0f, 99.0f,
 		unseen ? "UNDETECTED  /  NO ONE HAS SEEN YOU" : "SEEN  /  YOU HAVE BEEN SEEN",
 		unseen ? Verdigris( 0.98f ) : Alert( 0.98f ), 1
@@ -1037,7 +999,7 @@ void NightglassHud::Draw( const NightglassSnapshot &snapshot ) {
 	if ( snapshot.hasFrob ) {
 		idStr prompt = "[E]  USE  -  ";
 		prompt += snapshot.frobName;
-		DrawShadowedText( g_nightglassBodyFont.fontInfoMedium, 24.0f, 15.0f, 960.0f, 588.0f, prompt.c_str(), Paper( 0.95f ), 2 );
+		DrawLabel( g_nightglassBodyFont.fontInfoMedium, 24.0f, 15.0f, 960.0f, 588.0f, prompt.c_str(), Paper( 0.95f ), 2 );
 	}
 }
 
