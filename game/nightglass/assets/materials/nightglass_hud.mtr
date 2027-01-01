@@ -1,0 +1,63 @@
+// Nightglass HUD font atlases.
+// The engine's font descriptor points at these image shaders; the map path
+// resolves to the loose TGA beside the descriptor in the build output.
+
+nightglass_fonts/barlow_display/atlas_12
+{
+	translucent
+	{
+		blend	blend
+		map	nightglass_fonts/barlow_display/atlas_12
+		clamp
+	}
+}
+
+nightglass_fonts/barlow_display/atlas_24
+{
+	translucent
+	{
+		blend	blend
+		map	nightglass_fonts/barlow_display/atlas_24
+		clamp
+	}
+}
+
+nightglass_fonts/barlow_display/atlas_48
+{
+	translucent
+	{
+		blend	blend
+		map	nightglass_fonts/barlow_display/atlas_48
+		clamp
+	}
+}
+
+nightglass_fonts/barlow_body/atlas_12
+{
+	translucent
+	{
+		blend	blend
+		map	nightglass_fonts/barlow_body/atlas_12
+		clamp
+	}
+}
+
+nightglass_fonts/barlow_body/atlas_24
+{
+	translucent
+	{
+		blend	blend
+		map	nightglass_fonts/barlow_body/atlas_24
+		clamp
+	}
+}
+
+nightglass_fonts/barlow_body/atlas_48
+{
+	translucent
+	{
+		blend	blend
+		map	nightglass_fonts/barlow_body/atlas_48
+		clamp
+	}
+}

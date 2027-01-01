@@ -347,6 +347,7 @@ if (COPY_EXE)
 			TARGET darkmod POST_BUILD
 			COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:darkmod> "${GAME_DIR}"
 			COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/glprogs" "${GAME_DIR}/glprogs"
+			COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/game/nightglass/assets" "${GAME_DIR}"
 	)
 	if (UNIX)
 		add_custom_command(

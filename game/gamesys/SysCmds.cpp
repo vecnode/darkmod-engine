@@ -34,6 +34,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "../FrobLockHandle.h"
 #include "../FrobLever.h"
 #include "../Grabber.h"
+#include "../NightglassHud.h"
 
 #include "TypeInfo.h"
 
@@ -3702,6 +3703,7 @@ void idGameLocal::InitConsoleCommands( void ) {
 	cmdSystem->AddCommand( "kill",					Cmd_Kill_f,					CMD_FL_GAME,				"kills the player" );
 	cmdSystem->AddCommand( "where",					Cmd_GetViewpos_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"prints the current view position:  x y z   pitch yaw roll" );
 	cmdSystem->AddCommand( "getviewpos",			Cmd_GetViewpos_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"prints the current view position:  x y z   pitch yaw roll" );
+	cmdSystem->AddCommand( "nightglass_state",		Cmd_NightglassState_f,		CMD_FL_GAME,				"prints the live read-only Nightglass HUD snapshot" );
 	cmdSystem->AddCommand( "setviewpos",			Cmd_SetViewpos_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"sets the current view position:  [x y z] or [x y z yaw] or [x y z pitch yaw]" );
 	cmdSystem->AddCommand( "teleport",				Cmd_Teleport_f,				CMD_FL_GAME|CMD_FL_CHEAT,	"teleports the player to an entity location", idGameLocal::ArgCompletion_EntityName );
 	cmdSystem->AddCommand( "teleportArea",			Cmd_TeleportArea_f,			CMD_FL_GAME|CMD_FL_CHEAT,	"teleports the player to area with given number" );

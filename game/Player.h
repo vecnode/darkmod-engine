@@ -25,6 +25,8 @@ typedef std::shared_ptr<CInventoryItem> CInventoryItemPtr;
 class CInventoryWeaponItem;
 typedef std::shared_ptr<CInventoryWeaponItem> CInventoryWeaponItemPtr;
 
+struct NightglassSnapshot;
+
 /*
 ===============================================================================
 
@@ -705,6 +707,9 @@ public:
 	void					CalculateFirstPersonView( void );
 
 	void					DrawHUD( idUserInterface *hud );
+	NightglassSnapshot		CaptureNightglassSnapshot();
+	void					DrawNightglassHud();
+	void					DumpNightglassState();
 
 	void					CheckForXrayOverlay();
 
@@ -1600,4 +1605,3 @@ ID_INLINE void idPlayer::SetSelfSmooth( bool b ) {
 }
 
 #endif /* !__GAME_PLAYER_H__ */
-

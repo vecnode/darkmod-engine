@@ -3342,9 +3342,19 @@ void idPlayer::DrawHUD(idUserInterface *_hud)
 
 	if ( !noHud ) {
 		// now render all the overlays which are HUD
-		m_overlays.drawOverlays( [this](int id) {
-			return m_overlays.getLayer(id) > LAYER_LAST_TONEMAPPED;
-		} );
+		if ( cv_tdm_ui_nightglass.GetBool() ) {
+			// Nightglass owns the HUD layer.  Subtitles stay visible because
+			// they are a gameplay accessibility feature, not HUD chrome.
+			if ( subtitlesOverlay != -1 ) {
+				m_overlays.drawOverlays( [this](int id) {
+					return id == subtitlesOverlay;
+				} );
+			}
+		} else {
+			m_overlays.drawOverlays( [this](int id) {
+				return m_overlays.getLayer(id) > LAYER_LAST_TONEMAPPED;
+			} );
+		}
 
 		// Daft Mugi #6331: Show viewpos on player HUD
 		// NOTE: Draw on top of overlays.
@@ -3381,7 +3391,7 @@ void idPlayer::DrawHUD(idUserInterface *_hud)
 		}
 
 		// #4906 STiFU: Cursor reenabled as a FrobHelper
-		if (cursor && cv_frobhelper_active.GetBool()) 
+		if (!cv_tdm_ui_nightglass.GetBool() && cursor && cv_frobhelper_active.GetBool())
 		{
 			cursor->Redraw(gameLocal.realClientTime);
 		}
@@ -3393,6 +3403,10 @@ void idPlayer::DrawHUD(idUserInterface *_hud)
 
 		DM_LOG(LC_LIGHT, LT_DEBUG)LOGSTRING("Setting Lightgemvalue: %u on hud: %08lX\r", m_LightgemValue, hud);
 		hud->SetStateFloat("lightgem_val", m_fBlendColVal );
+
+		if ( cv_tdm_ui_nightglass.GetBool() ) {
+			DrawNightglassHud();
+		}
 	}
 	else
 	{

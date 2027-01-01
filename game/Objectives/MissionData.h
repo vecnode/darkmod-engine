@@ -132,6 +132,9 @@ public:
 
 	// Returns the number of objectives
 	int GetNumObjectives() const { return m_Objectives.Num(); };
+	const CObjective *GetObjective( int objIndex ) const {
+		return ( objIndex >= 0 && objIndex < m_Objectives.Num() ) ? &m_Objectives[objIndex] : NULL;
+	}
 
 	/**
 	* Update objectives if they need it

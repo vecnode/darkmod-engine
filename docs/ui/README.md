@@ -1,9 +1,10 @@
 # Nightglass — darkmod interface direction
 
-Status: **design prototype for review**. This is not yet wired into the game.
-The existing `main` build and its working menu logic are unchanged. The
-prototype is a visual and interaction specification for the HUD, the mission
-library, and a minimap that respects what a stealth game should reveal.
+Status: **design prototype plus first in-engine HUD slice**. The two browser
+screens remain visual and interaction specifications for the mission library
+and the wider HUD direction. The HUD itself is now selectable in the engine
+with `tdm_ui_nightglass 1`; it defaults to `0`, leaving the classic HUD in
+place. The mission library is still the browser prototype.
 
 Open [the gallery](index.html) in a browser, or the two full-size screens:
 [HUD](hud.html) and [missions](missions.html).
@@ -25,6 +26,116 @@ neon cyberpunk overlay, and not a wall of glass cards.
 
 No artwork from the official game assets is embedded in this prototype. The
 street scene, cover art and mission data are synthetic, illustrative content.
+The in-engine capture lower down is a real frame from the installed *A New
+Job* mission, not the synthetic scene.
+
+## In-engine HUD slice
+
+The first playable slice draws the Nightglass HUD from a read-only snapshot of
+the local player and mission:
+
+| HUD element | Live source |
+|---|---|
+| Mission/place line | `CModInfo::displayName` and the HUD location state |
+| Primary objective | first visible, applicable, mandatory incomplete objective in `CMissionData` |
+| Radar borders | `idAAS::GetWallEdges` from the player's area and surrounding same-floor areas, plus a local collision-trace wall contour, clipped to the radar disc and cached at 2 Hz |
+| Minimap objective markers | every visible, applicable, active objective that names an `info_tdm_objective_location` target |
+| Player arrow, map rotation | player origin and `viewAngles.yaw`; the radar is heading-up |
+| Light/visibility | the same smoothed `m_fBlendColVal` value that feeds `lightgem_val` |
+| Health | player `health` / `maxHealth` |
+| Equipped item | current weapon item, including its real ammo when it uses ammo |
+| Consumables | up to two real stackable, non-weapon inventory items; the strip is omitted when the mission gives none |
+| Quiet status | `CMissionData::GetNumberTimesPlayerSeen()`; the copy is "undetected" only at zero |
+| Mission timer | the live `idGameLocal::m_GamePlayTimer` |
+
+The radar reveals no guard positions. Its border layer spans 900 game units
+around the player. It combines same-floor AAS area boundaries (so neighbouring
+buildings and side passages fill the whole disc) with a 72-ray collision contour
+of the player's immediate walls. Segments are clipped against the radar circle,
+not dropped when both ends fall outside it. Objective markers for off-radar
+targets clamp to the rim. A primary marker is a larger filled brass diamond with
+a halo; other active objective markers are smaller. The legend gives the marker
+count and the primary objective's distance in game units. Completed, invisible
+and inapplicable objectives are not plotted, and neither are active objectives
+that have no named location target.
+
+Two developer aids make the slice testable:
+
+- `tdm_ui_nightglass 0|1` switches between the classic HUD and Nightglass.
+- `nightglass_state` prints the current snapshot without changing the game.
+
+The existing mouse-wheel binds are not replaced by the HUD: `MWHEELUP` is
+`_impulse15` (previous weapon) and `MWHEELDOWN` is `_impulse14` (next weapon).
+The engine automation test confirmed those live bindings with `bind`, then exercised
+the same next/previous usercmds while the HUD was on: they toggled the enabled
+Blackjack and Unwielded weapon slots and the bottom-right label followed.
+
+The bottom-right loadout is deliberately compact: a 638x70 design-pixel plate
+with a 44-pixel equipment tile, 28-pixel selected-item label and a short
+condition bar. It occupies much less of the frame than the first draft.
+
+The HUD is drawn as a normal player overlay through the engine's `renderSystem`
+2D path, using self-hosted bitmap atlases generated from the licensed Barlow
+files already in `docs/ui/fonts`. The atlases live under
+`game/nightglass/assets/nightglass_fonts`; regenerate them with
+`python scripts/generate_nightglass_fonts.py` (requires Pillow for the
+development step only). The normal CMake post-build copies the assets into
+`runtime/`. The OFL licence texts travel with the atlases.
+
+### Verified capture — A New Job
+
+![Nightglass HUD running in A New Job with two objective markers on the radar](review/hud-anewjob-1920.png)
+
+The frame is the engine's own 1920x1080 `screenshot` output from the installed
+`newjob` mission (`Official 1: A New Job`, map `prologue9`). The capture was
+staged at the lit street position from the mission's opening; the live snapshot
+at that point was:
+
+```text
+mission   Official 1: A New Job
+map       maps/prologue9.map
+location  Generic_Streets
+objective Find your way to Canonbury Tavern and get inside.
+position  333.18 -1604.81 11.82   yaw 88.30
+health    100 / 100
+light     0.139 -> 14% exposure, "HIDDEN IN SHADOW"
+equipped  Blackjack (selected with the wheel-bound previous-weapon impulse)
+kit       none (the real opening inventory has no stackable non-weapon item)
+seen      0
+markers   2: inn_objective (primary) and mission_end
+clock     00:09
+```
+
+The radar legend therefore reads `2 MARKED / 1505 u`: the two exposed
+objective targets are on the rim, with the primary one closer to north-east.
+The full-disc border network comes from the surrounding same-floor AAS areas
+and the local collision contour. The close-up shows the markers and those
+borders more clearly:
+
+![Radar detail from the in-engine A New Job frame](review/hud-anewjob-radar.png)
+
+To reproduce this build locally:
+
+```powershell
+cmake --build build/windows --config Release --parallel
+cd runtime
+.\darkmod.x64.exe +set r_fullscreen 0 +set r_customWidth 1920 +set r_customHeight 1080 `
+  +set tdm_ui_nightglass 1 +set com_automation 1 +map prologue9
+```
+
+The test run used `tdm_player_wait_until_ready 0` for a direct start and
+`setviewpos 333.77 -1603.39 79.89 26.3 88.3 0` to stage the view at the street
+position; `tdm_show_viewpos` was left at `0` for the saved frame. Those two
+commands only affect the test session, not the saved mission or the HUD data.
+
+`+map` is a developer shortcut: it skips the normal briefing/shop pass that
+populates New Job's starting equipment. For the HUD/input capture the mission's
+standard starting Blackjack was therefore enabled through a temporary test
+hook; that hook is not committed. A plain `+map` launch will show `Unwielded`
+because only the always-enabled unarmed slot exists. Starting the mission
+through the normal menu/shop flow populates the real starting loadout. The
+first slice is verified at 1920x1080 only; 16:10 and 21:9 scaling and the
+mission-library reskin remain design work.
 
 ## HUD
 

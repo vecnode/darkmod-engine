@@ -368,6 +368,7 @@ extern idCVar cv_tdm_subtitles_gui_file;
 
 extern idCVar cv_tdm_hud_opacity;
 extern idCVar cv_tdm_hud_hide_lightgem;
+extern idCVar cv_tdm_ui_nightglass;
 extern idCVar cv_tdm_underwater_blur;
 
 //Obsttorte: cvars to allow altering the gui size

@@ -68,6 +68,28 @@ public:
 	bool ParseLogicStrs();
 
 public:
+	const idStr &GetText() const { return m_text; }
+	bool IsVisible() const { return m_bVisible; }
+	bool IsMandatory() const { return m_bMandatory; }
+	bool IsApplicable() const { return m_bApplies; }
+	EObjCompletionState GetState() const { return m_state; }
+
+	/**
+	* Read-only helper for HUDs: returns the first location target named by
+	* this objective's components.  The caller must still decide whether the
+	* objective itself is safe to display.
+	**/
+	bool GetLocationTarget( idStr &target ) const {
+		for ( int i = 0; i < m_Components.Num(); i++ ) {
+			const CObjectiveComponent &component = m_Components[i];
+			if ( component.m_Type == COMP_LOCATION && !component.m_SpecVal[1].IsEmpty() ) {
+				target = component.m_SpecVal[1];
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** 
 	* Text description of the objective in the objectives GUI
 	**/
