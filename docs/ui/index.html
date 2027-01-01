@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>darkmod — Nightglass interface direction</title>
+  <link rel="stylesheet" href="nightglass.css">
+</head>
+<body>
+  <main class="board">
+    <header class="board-header">
+      <div>
+        <h1>Nightglass</h1>
+        <p class="library-sub">darkmod interface direction · concept prototype</p>
+      </div>
+      <p class="board-lede">A quieter, sharper presentation for stealth: one clear job, one glanceable radar, and a HUD that knows what not to show.</p>
+    </header>
+
+    <section class="board-grid" aria-label="Concept screens">
+      <a class="board-card" href="hud.html">
+        <img src="review/hud-1920.png" alt="HUD concept: top-left objective, circular minimap and visibility gauge at lower left, equipment at lower right.">
+        <span class="board-card-copy"><h2>Field HUD</h2><span>Open 1920×1080</span></span>
+      </a>
+      <a class="board-card" href="missions.html">
+        <img src="review/missions-1920.png" alt="Mission library concept: a featured job with cover art, a searchable mission list, and filters.">
+        <span class="board-card-copy"><h2>Mission library</h2><span>Open 1920×1080</span></span>
+      </a>
+    </section>
+
+    <section class="board-notes">
+      <div>
+        <h3>What it is</h3>
+        <p>A night survey instrument laid over the city: blue-black ink, porcelain text, thin engraved map lines and brass only where the objective lives. The world is synthetic concept art; no official game artwork is copied into this directory.</p>
+        <div class="swatches" aria-label="Palette">
+          <span class="swatch"><i style="background:#04090b"></i>Night</span>
+          <span class="swatch"><i style="background:#071316"></i>Deep water</span>
+          <span class="swatch"><i style="background:#edf0e8"></i>Porcelain</span>
+          <span class="swatch"><i style="background:#d6a04b"></i>Brass</span>
+          <span class="swatch"><i style="background:#64c2b3"></i>Verdigris</span>
+          <span class="swatch"><i style="background:#e2695a"></i>Alert</span>
+        </div>
+      </div>
+      <div>
+        <h3>What it changes</h3>
+        <ul>
+          <li>Minimap and visibility read together at the lower left; the centre stays for the game.</li>
+          <li>Mission search, filter, install state and primary action become one composition.</li>
+          <li>The implementation path and guardrails are in <a href="README.md">README.md</a>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

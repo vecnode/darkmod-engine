@@ -1,0 +1,170 @@
+# Nightglass — darkmod interface direction
+
+Status: **design prototype for review**. This is not yet wired into the game.
+The existing `main` build and its working menu logic are unchanged. The
+prototype is a visual and interaction specification for the HUD, the mission
+library, and a minimap that respects what a stealth game should reveal.
+
+Open [the gallery](index.html) in a browser, or the two full-size screens:
+[HUD](hud.html) and [missions](missions.html).
+
+## The idea
+
+Nightglass takes the two references the owner named without copying either
+screen:
+
+- from modern Thief: a watchful, editorial UI with hard geometry, restrained
+  ornament and one strong accent colour;
+- from GTA: a radar the player can read in a glance, and a menu where the next
+  action is obvious.
+
+The visual world is a **night survey instrument laid over the city**: blue-black
+ink, thin engraved map lines, porcelain text, brass for objectives and patina
+green for the player's own state. It is not parchment with a new border, not a
+neon cyberpunk overlay, and not a wall of glass cards.
+
+No artwork from the official game assets is embedded in this prototype. The
+street scene, cover art and mission data are synthetic, illustrative content.
+
+## HUD
+
+The game remains the subject. The HUD stays at the edges, leaving the centre
+for movement, shadows and doors.
+
+- **Top left — objective.** One primary objective in a strong condensed face,
+  introduced by a rotated brass marker. Long objectives wrap to two lines; a
+  mission with no active objective removes the block instead of leaving a
+  decorative shell.
+- **Bottom left — radar and visibility.** The minimap is circular, 310 px at
+  1080p, north-up on its rim with the map rotating and the player arrow fixed.
+  It shows static walkable geometry, landmarks, and known objectives. Amber
+  diamonds are objectives; a small ring marks the player. A dotted halo is the
+  player's audible footprint, not an enemy detector.
+- **Visibility.** The old lightgem keeps its exact underlying data
+  (`lightgem_val`) but becomes a compact eye/lens gauge with the words
+  “Hidden in shadow”. It is not colour-only.
+- **Bottom right — equipment.** The equipped item and two frequently used
+  consumables are shown; health is present only when it needs attention. The
+  old dynamic-HUD rules remain the source of truth.
+- **Context.** The interaction prompt is one keycap and one verb near the
+  reticle, e.g. `E  Pick up — Coin purse`.
+- **Top right — consequence.** “No one knows you are here” is a quiet status
+  line. It must come from existing detection data and must never use a radar
+  blip to reveal an unseen guard.
+
+The design deliberately does **not** put guard or loot blips on the minimap.
+That would change stealth. Enemy markers should only appear if an existing
+game mechanic explicitly reveals them, and then through the same data path as
+the world marker.
+
+### Minimap rules
+
+1. North is a fixed rim label; the map rotates inside the fixed player arrow.
+   A north-up alternative is acceptable later, but heading-up is the default
+   because it matches the GTA reading habit.
+2. Draw geometry first, landmarks second, known objective blips third. Keep a
+   dark scrim under lines and limit the radar to about a quarter of the screen
+   height.
+3. Everything inside the radar must be already-known information. Do not leak
+   unvisited rooms, movable property, guards, or objective completion before
+   the game reveals it.
+4. The ring, not colour alone, carries the objective and player roles. At
+   reduced opacity or colour-blind viewing the shapes still differ.
+5. Honor the existing HUD visibility and opacity settings. Hide the radar when
+   the HUD is hidden; do not create a separate always-on overlay.
+
+### Proposed game data seam
+
+The prototype's map is deliberately a drawing, not a fake implementation.
+The in-engine version needs a small read-only model, separate from the GUI:
+
+```text
+DarkmodMapModel (built at map load)
+  static geometry, walkable areas, doors / landmarks, map bounds
+  world-to-map transform
+  known objective positions
+  player position and yaw
+```
+
+`DarkmodRadarPainter` or an equivalent GUI layer consumes that model. It should
+not read mission scripts or inspect entities directly. Geometry extraction can
+be baked once per map into an ignored local cache; no mission asset format or
+savegame field should change. Start with the static geometry layer; add
+landmarks and objective baking only after the coordinate transform is verified.
+
+## Mission library
+
+The mission list is rebuilt around one clear decision rather than a column of
+old buttons:
+
+- **Left rail.** Six persistent destinations: play, missions, saves, settings,
+  and quit. It stays narrow so the library owns the screen.
+- **One featured job.** A large cover area, a single dominant title, one clear
+  primary button, and one quiet secondary action. Selecting another row
+  updates the feature; it does not open a stack of modal dialogs.
+- **The job index.** Compact rows with a small cover, status, save count and a
+  clear selected state. Search and filter stay visible. Empty search shows a
+  useful message rather than an empty hole.
+- **States in the first implementation:** installed / not installed,
+  completed / in progress, selected, hover/focus, empty search, download
+  in-progress and install failure. Buttons keep explicit verbs and outcomes.
+
+The current `CModMenu` callbacks and state keys are the compatibility surface:
+`refreshMissionList`, `onMissionSelected`, `installSelectedMission`,
+`onModSearch`, `onModSortMissions`, `loadModNotes`, and the `missionList_*`
+keys. The redesign changes presentation, not mission management. An install
+still goes through the existing version check and engine-reload flow.
+
+## Tokens
+
+| Role | Value | Use |
+|---|---|---|
+| Night | `#04090B` | Page ground, radar rim |
+| Deep water | `#071316` | Panels and dark map areas |
+| Ink panel | `#0B1B1E` | Art and map blocks |
+| Porcelain | `#EDF0E8` | Primary text, player arrow |
+| Muted | `#A6B6B0` | Metadata, secondary copy |
+| Brass | `#D6A04B` | Objective, selected state |
+| Brass highlight | `#F2C77D` | Primary action, focus, player arrow |
+| Verdigris | `#64C2B3` | Player status, quiet confirmation |
+| Alert | `#E2695A` | Failure / damage, used sparingly |
+
+Type: **Barlow Condensed** for mission titles and HUD objectives, **Barlow** for
+copy, metadata and controls. Both are self-hosted under the SIL Open Font
+License in [fonts](fonts/). The licensed font files are part of the prototype
+only; the engine implementation should bundle the same OFL files with the
+game rather than rely on installed system fonts.
+
+## What stays untouched
+
+- TDM's compatibility numbers, mission package format, saves, cvars, input
+  bindings and mission scripts.
+- The lightgem's meaning and the existing dynamic HUD behaviour. Nightglass
+  only presents the same state.
+- Existing menu commands and install/restart logic.
+- `0.1.0` remains the release tag at its original commit. This prototype is a
+  post-release design branch.
+
+## Delivery path
+
+1. **Review this direction and the two prototype screens.** The screens are
+   intentionally static in-game concepts; they are not presented as working
+   engine screens.
+2. **HUD shell slice.** Add a new GUI overlay and switch via a cvar
+   (`tdm_ui_style=classic|nightglass`, default classic). Bind it to existing
+   `player_health`, `player_air`, `lightgem_val`, weapon and inventory state.
+   No game code changes. Verify 16:9, 16:10 and 21:9 with `cstAnchor`.
+3. **Radar slice.** Implement `DarkmodMapModel`; load static geometry at map
+   start; draw a circular, heading-up radar with player and known-objective
+   markers. Validate coordinates on several maps, including rotated or
+   multi-floor layouts. Do not add enemies.
+4. **Mission library re-skin.** Replace the mission screen's visual layout
+   while keeping the `CModMenu` state and callbacks. Implement featured job,
+   compact rows, search, filter and empty state.
+5. **Persistence and performance.** Cache only generated local map textures
+   under ignored runtime data; keep HUD updates allocation-free per frame;
+   respect reduced motion and HUD opacity.
+
+The finish condition for the in-engine work is a visual smoke test at
+1920×1080 and 3840×2160 at 150%, with the old HUD still selectable until the
+new one has passed a complete mission-start / pause / inventory flow.

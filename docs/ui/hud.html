@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>darkmod — Nightglass HUD concept</title>
+  <link rel="stylesheet" href="nightglass.css">
+</head>
+<body>
+  <main class="screen hud-screen" aria-label="darkmod HUD concept at 1920 by 1080">
+    <!-- impeccable-disable shape-assembled-illustration: synthetic gameplay backdrop for the interface concept; production uses captured game art -->
+    <svg class="scene-art" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="night-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#071a20"/>
+          <stop offset="0.55" stop-color="#0a1b1d"/>
+          <stop offset="1" stop-color="#090b09"/>
+        </linearGradient>
+        <radialGradient id="lantern-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#f5bd70" stop-opacity="0.6"/>
+          <stop offset="0.24" stop-color="#bd793e" stop-opacity="0.3"/>
+          <stop offset="1" stop-color="#b2763c" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="lantern-fore" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffe0a2" stop-opacity="0.9"/>
+          <stop offset="0.35" stop-color="#d89c58" stop-opacity="0.34"/>
+          <stop offset="1" stop-color="#8b5b2c" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0a1616"/>
+          <stop offset="1" stop-color="#030707"/>
+        </linearGradient>
+        <linearGradient id="wall-left" x1="0" y1="0" x2="1" y2="0.1">
+          <stop offset="0" stop-color="#071214"/>
+          <stop offset="1" stop-color="#0b1c1d"/>
+        </linearGradient>
+        <filter id="scene-blur"><feGaussianBlur stdDeviation="19"/></filter>
+        <filter id="far-blur"><feGaussianBlur stdDeviation="4"/></filter>
+        <filter id="grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" seed="19"/>
+          <feColorMatrix type="saturate" values="0"/>
+        </filter>
+      </defs>
+
+      <rect width="1920" height="1080" fill="url(#night-sky)"/>
+      <circle cx="1336" cy="245" r="155" fill="#8ba49a" opacity="0.08" filter="url(#scene-blur)"/>
+
+      <!-- Rooftops and distant chimneys. -->
+      <g fill="#071114" opacity="0.96">
+        <path d="M0 444V315h74v-38h27v62h87v-78h98v86h31V232h69v90h89v-42h57v-81h56v96h92v-66h52v124z"/>
+        <path d="M1444 415V313h74v-47h42v49h82v-28h68v53h87V223h43v-37h28v95h52v134z"/>
+        <path d="M746 397v-72h27v-56h33v48h50v-15h51v95z" opacity="0.72"/>
+      </g>
+      <g fill="#c58b4c" opacity="0.54">
+        <rect x="167" y="286" width="10" height="18"/>
+        <rect x="209" y="286" width="10" height="18"/>
+        <rect x="206" y="346" width="10" height="18"/>
+        <rect x="384" y="344" width="10" height="18"/>
+        <rect x="433" y="346" width="10" height="18"/>
+        <rect x="588" y="300" width="10" height="18"/>
+        <rect x="875" y="314" width="9" height="16"/>
+        <rect x="915" y="314" width="9" height="16"/>
+        <rect x="1553" y="286" width="10" height="18"/>
+        <rect x="1603" y="328" width="10" height="18"/>
+        <rect x="1785" y="277" width="10" height="18"/>
+        <rect x="1823" y="340" width="10" height="18"/>
+      </g>
+
+      <!-- The street: a dark left wall, a lit arch, and wet ground. -->
+      <path d="M0 94L711 203V764L0 916Z" fill="url(#wall-left)"/>
+      <path d="M0 94L711 203V764L0 916Z" fill="none" stroke="#58726c" stroke-opacity="0.2" stroke-width="2"/>
+      <g stroke="#314d4a" stroke-opacity="0.34" stroke-width="2">
+        <path d="M0 281L711 343M0 520L711 536M0 728L711 689"/>
+        <path d="M186 123V877M438 156V819M626 190V782"/>
+      </g>
+      <g fill="#071013">
+        <path d="M126 338q82-98 164 0v227h-164z"/>
+        <path d="M330 370q70-88 140 0v214h-140z"/>
+      </g>
+      <g fill="none" stroke="#87937d" stroke-opacity="0.22" stroke-width="3">
+        <path d="M126 565V463q82-98 164 0v102M330 584V491q70-88 140 0v93"/>
+        <path d="M208 338V565M400 370V584"/>
+      </g>
+      <path d="M1451 132L1920 38V930L1451 810Z" fill="#061012"/>
+      <path d="M1451 132L1920 38V930L1451 810Z" fill="none" stroke="#536a65" stroke-opacity="0.19" stroke-width="2"/>
+      <g stroke="#294440" stroke-opacity="0.32" stroke-width="2">
+        <path d="M1451 305L1920 240M1451 560L1920 536M1451 708L1920 739"/>
+        <path d="M1660 98V875M1820 69V906"/>
+      </g>
+      <g fill="#091718" stroke="#243d3b" stroke-width="2">
+        <path d="M1522 323q66-103 132 0v216h-132z"/>
+        <path d="M1719 287q55-88 110 0v265h-110z"/>
+      </g>
+      <path d="M1044 767V356q0-113 150-113t150 113v411Z" fill="#071214" stroke="#36514d" stroke-width="3"/>
+      <path d="M1151 766V397q0-67 70-67t70 67v369Z" fill="#0d1715"/>
+
+      <!-- Lantern. -->
+      <ellipse cx="1318" cy="506" rx="350" ry="238" fill="url(#lantern-glow)" filter="url(#scene-blur)"/>
+      <ellipse cx="1318" cy="506" rx="148" ry="142" fill="url(#lantern-fore)"/>
+      <path d="M1298 442h40v82h-40z" fill="#f2c77d" opacity="0.72"/>
+      <path d="M1298 442h40v82h-40z" fill="none" stroke="#ffe0a2" stroke-width="2" opacity="0.82"/>
+      <path d="M1318 411v31M1308 524h20" stroke="#b9a27e" stroke-width="3"/>
+      <circle cx="1318" cy="482" r="54" fill="#f2c77d" opacity="0.2" filter="url(#scene-blur)"/>
+
+      <!-- Wet cobbles and light spilling down the lane. -->
+      <path d="M0 916L711 764L1451 810L1920 930V1080H0Z" fill="url(#ground)"/>
+      <path d="M1318 766L1118 1080H1638L1318 766Z" fill="#d0904c" opacity="0.08"/>
+      <g stroke="#9a7a54" stroke-opacity="0.13" stroke-width="2">
+        <path d="M210 1012L1840 1012M95 949L1762 950M120 1049L1650 1049"/>
+        <path d="M455 845l-58 235M790 827l-16 253M1100 814l80 266M1442 839l129 241M1734 878l94 202"/>
+      </g>
+      <rect width="1920" height="1080" filter="url(#grain)" opacity="0.12" style="mix-blend-mode: soft-light"/>
+    </svg>
+
+    <div class="hud">
+      <header class="hud-top">
+        <div class="place-line"><span class="diamond"></span>Riverside · North Quay</div>
+        <section class="objective" aria-label="Primary objective">
+          <div class="objective-glyph" aria-hidden="true"><span class="diamond"></span></div>
+          <div>
+            <div class="k">Primary objective</div>
+            <div class="objective-title">Find a way into the Canonbury Tavern</div>
+            <div class="objective-sub">Your contact is waiting inside. Keep to the shadows.</div>
+          </div>
+        </section>
+      </header>
+
+      <div class="hud-utility">
+        <div class="quiet-score">
+          <strong>No one knows you are here</strong>
+          <span>Undetected</span>
+        </div>
+        <div class="clock"><small>Night watch</small>02:17</div>
+      </div>
+
+      <section class="radar-cluster" aria-label="Minimap and visibility">
+        <div class="visibility">
+          <svg class="visibility-dial" viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="19" fill="rgba(4,12,14,.84)" stroke="rgba(100,194,179,.25)"/>
+            <path d="M6 27A17 17 0 0 1 38 19" fill="none" stroke="#64c2b3" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M11 28c5-8 17-8 22 0-5 6-17 6-22 0Z" fill="none" stroke="#d6e4de" stroke-width="1.4"/>
+            <circle cx="22" cy="28" r="3.2" fill="#64c2b3"/>
+          </svg>
+          <div>
+            <strong>Hidden in shadow</strong>
+            <small>Visibility low · no footsteps heard</small>
+          </div>
+        </div>
+
+        <svg class="radar" viewBox="0 0 320 320" role="img" aria-label="Minimap: player headed north on North Quay; objective is northeast at the Canonbury Tavern.">
+          <defs>
+            <clipPath id="radar-clip"><circle cx="160" cy="160" r="137"/></clipPath>
+            <radialGradient id="radar-fade" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#0b1d20" stop-opacity="0.94"/>
+              <stop offset="0.74" stop-color="#0a191c" stop-opacity="0.9"/>
+              <stop offset="1" stop-color="#061113" stop-opacity="0.65"/>
+            </radialGradient>
+            <radialGradient id="radar-shade" cx="50%" cy="50%" r="50%">
+              <stop offset="0.58" stop-color="#000709" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000709" stop-opacity="0.58"/>
+            </radialGradient>
+          </defs>
+
+          <circle cx="160" cy="160" r="150" fill="#061012" fill-opacity="0.7"/>
+          <circle cx="160" cy="160" r="147" fill="none" stroke="rgba(214,160,75,.32)" stroke-width="1"/>
+          <circle cx="160" cy="160" r="144" fill="none" stroke="#d6a04b" stroke-opacity="0.46" stroke-width="2" stroke-dasharray="1 18.8"/>
+          <circle cx="160" cy="160" r="137" fill="url(#radar-fade)" stroke="rgba(237,240,232,.3)" stroke-width="1.5"/>
+
+          <g clip-path="url(#radar-clip)">
+            <g transform="rotate(-13 160 160)">
+              <rect x="8" y="8" width="304" height="304" fill="#0a1a1d"/>
+              <g fill="#12282b" stroke="#2a4846" stroke-width="1">
+                <path d="M35 47L105 38L119 82L80 105L29 96Z"/>
+                <path d="M139 34L221 27L228 76L192 100L134 87Z"/>
+                <path d="M242 39L302 63L300 120L253 128L227 93Z"/>
+                <path d="M35 122L86 122L95 166L49 180L24 158Z"/>
+                <path d="M113 112L193 102L209 132L191 178L125 174L103 141Z"/>
+                <path d="M236 145L300 136L303 182L258 195L228 178Z"/>
+                <path d="M39 215L105 194L127 231L90 260L34 253Z"/>
+                <path d="M144 198L214 187L230 228L193 269L141 251Z"/>
+                <path d="M246 220L307 207L299 271L266 287L231 258Z"/>
+              </g>
+              <g fill="none" stroke="#395b58" stroke-width="13" stroke-linecap="round">
+                <path d="M10 109C60 114 102 110 145 92S224 65 316 69"/>
+                <path d="M97 10C94 61 102 102 101 146S100 238 116 317"/>
+                <path d="M231 9C228 55 242 102 233 150S216 238 239 315"/>
+                <path d="M4 189C53 198 93 186 143 184S229 191 318 177"/>
+              </g>
+              <g fill="none" stroke="#6b8a82" stroke-opacity="0.46" stroke-width="1">
+                <path d="M10 109C60 114 102 110 145 92S224 65 316 69"/>
+                <path d="M97 10C94 61 102 102 101 146S100 238 116 317"/>
+                <path d="M231 9C228 55 242 102 233 150S216 238 239 315"/>
+                <path d="M4 189C53 198 93 186 143 184S229 191 318 177"/>
+                <path d="M47 197L137 184M185 184L301 177M151 94L228 70"/>
+              </g>
+            </g>
+          </g>
+          <circle cx="160" cy="160" r="137" fill="url(#radar-shade)"/>
+
+          <g fill="none" stroke="rgba(237,240,232,.13)" stroke-width="1">
+            <path d="M160 22v18M160 280v18M22 160h18M280 160h18"/>
+          </g>
+          <g fill="#a6b6b0" font-family="Barlow, sans-serif" font-size="10" font-weight="600" letter-spacing="1.5">
+            <text x="160" y="18" text-anchor="middle" fill="#f2c77d">N</text>
+            <text x="307" y="164" text-anchor="middle">E</text>
+            <text x="160" y="312" text-anchor="middle">S</text>
+            <text x="14" y="164" text-anchor="middle">W</text>
+          </g>
+
+          <!-- Noise footprint and objective marker. -->
+          <g fill="none" stroke="#64c2b3" stroke-opacity="0.36">
+            <circle cx="160" cy="160" r="26" stroke-width="1" stroke-dasharray="2 5"/>
+            <circle cx="160" cy="160" r="37" stroke-opacity="0.16"/>
+          </g>
+          <g transform="translate(216 91) rotate(45)">
+            <rect x="-7" y="-7" width="14" height="14" fill="#f2c77d"/>
+            <rect x="-13" y="-13" width="26" height="26" fill="none" stroke="#f2c77d" stroke-opacity="0.55"/>
+          </g>
+          <path d="M160 135L174 173L160 165L146 173Z" fill="#f2c77d" stroke="#071013" stroke-width="2"/>
+          <circle cx="160" cy="160" r="3" fill="#071013"/>
+        </svg>
+
+        <div class="radar-legend">
+          <span class="diamond"></span>
+          <strong>Canonbury Tavern</strong>
+          <span>147 m</span>
+        </div>
+      </section>
+
+      <div class="reticle" aria-hidden="true"></div>
+      <div class="prompt"><span class="keycap">E</span><span>Pick up — Coin purse</span></div>
+
+      <footer class="loadout" aria-label="Current equipment">
+        <div class="equipped">
+          <div class="icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none">
+              <path d="M13 36L31 10" stroke="#e9eee6" stroke-width="4" stroke-linecap="round"/>
+              <path d="M28 11l8-5-2 9" fill="#d6a04b" stroke="#d6a04b" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M10 35l5 1-1 5" stroke="#8c9e98" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div><small>Equipped</small><strong>Blackjack</strong></div>
+        </div>
+        <div class="kit">
+          <div class="kit-item">
+            <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M14 2C11 8 6 12 6 17a8 8 0 0016 0c0-5-5-9-8-15Z" stroke="#a6b6b0" stroke-width="1.5"/>
+              <path d="M14 9v11M10 16l4 4 4-4" stroke="#e9eee6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span><small>Water</small>×8</span>
+          </div>
+          <div class="kit-item">
+            <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M14 3C11 8 7 13 7 17a7 7 0 0014 0c0-4-4-9-7-14Z" stroke="#a6b6b0" stroke-width="1.5"/>
+              <path d="M10 20c0-2 2-4 4-6M15 22c2-1 4-2 5-5" stroke="#64c2b3" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span><small>Moss</small>×4</span>
+          </div>
+        </div>
+        <div class="vital">
+          <div class="vital-line"><span>Condition</span><span>100</span></div>
+          <div class="vital-track"><div class="vital-fill"></div></div>
+        </div>
+      </footer>
+    </div>
+  </main>
+  <script src="nightglass.js"></script>
+</body>
+</html>
