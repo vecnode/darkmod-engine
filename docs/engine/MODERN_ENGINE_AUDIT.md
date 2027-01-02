@@ -18,9 +18,10 @@ primary platform.
 
 Three things stand out:
 
-1. **The feedback loop.** The engine has doctest, but 23 `TEST_CASE`s, run from inside a
-   launched game, and no CTest wiring. For a codebase this large and this old, automated
-   local regression checks are the highest-leverage modernisation there is.
+1. **The feedback loop.** (Addressed on `modernization/roadmap`.) The original snapshot
+   had 23 `TEST_CASE`s run from inside a launched game and no CTest wiring. A CTest
+   harness, standalone tests, CMake presets and smoke runs now exist — see
+   [TESTING.md](TESTING.md). Golden-image comparison and broader coverage remain.
 2. **The shading model.** Materials are classic diffuse/bump/specular; there is no PBR
    material model and no temporal anti-aliasing. Those are the two most visible gaps
    versus recent engines.
@@ -64,7 +65,7 @@ below are the next tier, not a rewrite list.
 | Parallelism | Jobs for simulation, animation, visibility | `idParallelJobList` exists and is used by the renderer (light query, image init, program load); **zero uses under `game/`**. Simulation runs on one thread. | Room to parallelise pure work; not an argument for ECS. |
 | Code structure | Small systems, data-oriented data | idTech 4 class/event model and globals; very large files — AI.cpp ~11.9k lines, Entity.cpp ~11.1k, Player.cpp ~11.0k, Game_local.cpp ~7.1k; the `idEntity` header alone is ~1,650 lines | Extract seams as the proposal says. An ECS rewrite would break the mod surface and is not justified. |
 | Scripting / modding | Lua/C#, hot reload, proper debuggers | Doom 3 script VM (`game/script/`); a script debugger exists as a legacy tool; [`reloadScript`](../../game/gamesys/SysCmds.cpp#L607) restarts the map; DarkRadiant can hot-reload map diffs | Keep the VM and its API. Improve iteration ergonomics, not the language. |
-| Testing | Unit + integration + golden images, run automatically | 23 `TEST_CASE` macros in 12 files; tests run in-engine via `runTests`; no `add_test`, no CTest wiring; no presets; no CI by policy | **Highest ROI, purely local.** |
+| Testing | Unit + integration + golden images, run automatically | CTest entries `darkmod.unit`, `darkmod.runTests`, `darkmod.smoke.map`, `darkmod.smoke.taa`; Windows presets; TAA jitter unit tests; no golden-image comparison; no CI by policy | First harness landed; golden images and broader coverage remain. |
 | Dev iteration | Live shader/material editing, play-in-editor | `reloadGLSLprograms`, `reloadDecls`, `reloadImages` and `reloadGuis` exist; no automatic file watcher; tools are MFC-era, enabled only on MSVC ([CMakeLists.txt:43](../../CMakeLists.txt#L43)) | Existing reload loop is real; document and smoke-test it, do not rebuild it. |
 | Asset pipeline | Import, cook, stream, virtual textures | Runtime text parsers (.mtr, .def, model formats), DDS support, offline compilers in `tools/compilers` (dmap, aas, particle, renderbump, ...); no streaming except cinematic video | Fine for mission-sized levels. Add validation, skip virtual texturing. |
 | Physics | Jolt/PhysX | In-house `idPhysics_*` (10 files) | Leave it. |
@@ -76,9 +77,11 @@ below are the next tier, not a rewrite list.
 
 ### 1. A local regression harness (cheapest, highest leverage)
 
-Today the only automated tests are doctest cases executed through the in-game
-`runTests` command, on a tree of roughly 4 MB of renderer C++ and 9 MB of game C++.
-The `tests/` folder has three files. There is no `add_test`/CTest and no presets file.
+When this audit was written the only automated tests were doctest cases executed
+through the in-game `runTests` command, on a tree of roughly 4 MB of renderer C++ and
+9 MB of game C++. This branch added CTest wiring, presets, standalone tests and smoke
+runs (see [TESTING.md](TESTING.md)); the following is the original plan, kept for
+context. Golden-image comparison is still not implemented.
 
 A modern engine treats tests as infrastructure: unit tests for pure logic, scripted
 smoke runs, golden screenshots for the renderer. For darkmod:
