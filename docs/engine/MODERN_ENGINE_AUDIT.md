@@ -24,8 +24,9 @@ Three things stand out:
 2. **The shading model.** Materials are classic diffuse/bump/specular; there is no PBR
    material model and no temporal anti-aliasing. Those are the two most visible gaps
    versus recent engines.
-3. **Iteration and reach.** There is no shader/material hot-reload command, the in-tree
-   editor stack is a legacy Windows/MSVC-only tool set, and only Windows x64 is verified.
+3. **Reach.** The in-tree editor stack is a legacy Windows/MSVC-only tool set, and only
+   Windows x64 is verified. (An earlier draft called shader/material reload missing; see
+   the correction in item 2 below — the commands exist under different names.)
 
 Most of what a 2025-era engine advertises — ECS, GPU-driven rendering, global
 illumination, virtual texturing — is not worth its cost at this game's scale. Keep the
@@ -64,7 +65,7 @@ below are the next tier, not a rewrite list.
 | Code structure | Small systems, data-oriented data | idTech 4 class/event model and globals; very large files — AI.cpp ~11.9k lines, Entity.cpp ~11.1k, Player.cpp ~11.0k, Game_local.cpp ~7.1k; the `idEntity` header alone is ~1,650 lines | Extract seams as the proposal says. An ECS rewrite would break the mod surface and is not justified. |
 | Scripting / modding | Lua/C#, hot reload, proper debuggers | Doom 3 script VM (`game/script/`); a script debugger exists as a legacy tool; [`reloadScript`](../../game/gamesys/SysCmds.cpp#L607) restarts the map; DarkRadiant can hot-reload map diffs | Keep the VM and its API. Improve iteration ergonomics, not the language. |
 | Testing | Unit + integration + golden images, run automatically | 23 `TEST_CASE` macros in 12 files; tests run in-engine via `runTests`; no `add_test`, no CTest wiring; no presets; no CI by policy | **Highest ROI, purely local.** |
-| Dev iteration | Live shader/material editing, play-in-editor | `reloadImages` and `reloadGuis` exist; no `reloadShaders`/`reloadMaterials` command found; tools are MFC-era, enabled only on MSVC ([CMakeLists.txt:43](../../CMakeLists.txt#L43)) | Add the missing reload paths; do not rebuild the editor stack. |
+| Dev iteration | Live shader/material editing, play-in-editor | `reloadGLSLprograms`, `reloadDecls`, `reloadImages` and `reloadGuis` exist; no automatic file watcher; tools are MFC-era, enabled only on MSVC ([CMakeLists.txt:43](../../CMakeLists.txt#L43)) | Existing reload loop is real; document and smoke-test it, do not rebuild it. |
 | Asset pipeline | Import, cook, stream, virtual textures | Runtime text parsers (.mtr, .def, model formats), DDS support, offline compilers in `tools/compilers` (dmap, aas, particle, renderbump, ...); no streaming except cinematic video | Fine for mission-sized levels. Add validation, skip virtual texturing. |
 | Physics | Jolt/PhysX | In-house `idPhysics_*` (10 files) | Leave it. |
 | Audio | Middleware, spatial occlusion | OpenAL + EFX | Adequate; optional. |
@@ -94,14 +95,21 @@ This stays local only; the repository deliberately has no hosted CI. The point i
 repeatable command, not a service. Every later item in this audit is a large change to
 old code, and this is how you tell whether it got better.
 
-### 2. Shader and material hot reload
+### 2. Shader and material hot reload — a correction
 
-`reloadImages` and `reloadGuis` already exist; `reloadScript` only restarts the map.
-I found no `reloadShaders` or `reloadMaterials` command. Shader editing is the tightest
-loop in renderer work and the one place the current toolset makes you restart the game.
-Adding reload for GLSL programs and material files is small compared with PBR or TAA and
-pays back every day. Asset validation (a quick parse of every .mtr/.def with line
-numbers) belongs in the same tool.
+The original draft looked for `reloadShaders` / `reloadMaterials` and found neither; that
+was a search error, not a missing feature. The commands exist under other names:
+[`reloadGLSLprograms [name]`](../../renderer/backend/GLSLProgramManager.cpp#L140)
+(registered at [RenderSystem_init.cpp:439](../../renderer/RenderSystem_init.cpp#L439))
+regenerates a GLSL program or all of them, and
+[`reloadDecls [all]`](../../framework/DeclManager.cpp#L1738) reparses changed material
+and declaration files (`all` forces every loaded file; it never discovers new files).
+`reloadImages` and `reloadGuis` cover their resources. The reload loop is edit → console
+command → look; there is no file watcher. It is documented in
+[HOT_RELOAD.md](HOT_RELOAD.md), and `darkmod.smoke.map` now runs both the shader and the
+declaration reload on a live map before its screenshot. What remains is ergonomic
+(automatic save-triggered reload, and asset validation with line numbers), not a new
+reload implementation.
 
 ### 3. Temporal anti-aliasing, then optional upscaling
 
@@ -163,13 +171,17 @@ need an ECS and should not be the first project.
 
 ## A small first slice
 
-1. Add a CTest entry that invokes the engine with the existing `runTests` arguments, so
-   one local command runs what already exists.
-2. Extract one pure unit from the proposal (the main-menu transition resolver is the
-   cleanest) and test it without launching the game.
-3. While touching the renderer next, add `reloadShaders` for the GLSL program cache.
+The first slice is on branch `modernization/roadmap`:
 
-All three are reviewable individually and do not change gameplay.
+1. CTest entries `darkmod.unit`, `darkmod.runTests` and `darkmod.smoke.map` exist; see
+   [TESTING.md](TESTING.md). The engine's `runTestsAndExit` reports a failure status and
+   the in-engine suite found and led to a guard for a missing optional DXT test image.
+2. `CampaignPlan` was extracted from `CMissionManager` and covered by the standalone
+   `darkmod.unit` executable. It is the first pure unit; the main-menu transition
+   resolver is still a good second one.
+3. Shader/material reload already existed (item 2); the smoke test now exercises it.
+
+These are reviewable individually and do not change gameplay.
 
 ## Limits of this audit
 
@@ -179,6 +191,8 @@ All three are reviewable individually and do not change gameplay.
   but it is not proof that a feature does not exist under another name.
 - No build, launch, or profile was performed for this document. Effort and ordering are
   judgement, not measured cost.
+- Keyword absence is not proof of absence: a search for `reloadShaders` missed the real
+  `reloadGLSLprograms` / `reloadDecls` commands. The correction is in item 2.
 - The existing [MODERNIZATION_PROPOSAL.md](MODERNIZATION_PROPOSAL.md) remains the
   authority for the refactoring sequence inside the current design; this audit does not
   replace it.

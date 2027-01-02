@@ -5,10 +5,11 @@
 #   DARKMOD_GAME_DIR  the runtime directory (contains fms/, screenshots/, ...)
 #   DARKMOD_SMOKE_MAP map to load, e.g. prologue9 (from the current newjob FM)
 #
-# The script loads one map, renders for 60 frames, writes a screenshot, lets
-# the game run 20 more frames, then asks it to quit. It verifies the process
-# exits on its own with status 0 and that a new screenshot was written. This
-# is a smoke test, not a pixel comparison.
+# The script loads one map, renders for 60 frames, regenerates the GLSL
+# programs, forces a declaration reload (materials), writes a screenshot,
+# lets the game run 20 more frames, then asks it to quit. It verifies the
+# process exits on its own with status 0 and that a new screenshot was
+# written after the reloads. This is a smoke test, not a pixel comparison.
 
 foreach(required DARKMOD_EXE DARKMOD_GAME_DIR DARKMOD_SMOKE_MAP)
 	if(NOT DEFINED ${required} OR "${${required}}" STREQUAL "")
@@ -24,6 +25,10 @@ execute_process(
 			+set r_fullscreen 0
 			+map "${DARKMOD_SMOKE_MAP}"
 			+wait 60
+			+reloadGLSLprograms
+			+wait 5
+			+reloadDecls all
+			+wait 5
 			+screenshot
 			+wait 20
 			+quit
