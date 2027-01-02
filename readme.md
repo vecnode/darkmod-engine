@@ -117,6 +117,21 @@ window title `darkmod 2.15/64`; it loaded the local runtime and created
 or mission test. Windows can show a SmartScreen prompt for a freshly rebuilt,
 unsigned executable; that prompt is for you to decide.
 
+### 4. Local tests
+
+After building, from the repository root:
+
+```powershell
+ctest --test-dir build/windows -C Release --output-on-failure
+```
+
+`darkmod.unit` runs the standalone doctest executable (no window, GPU, or
+game assets). `darkmod.runTests` launches the engine from `runtime/`, runs
+the existing in-engine doctest suite through `runTestsAndExit`, and exits
+with a failure status CTest can read. Details and the way to add cases are
+in [docs/engine/TESTING.md](docs/engine/TESTING.md). Tests are local only;
+this repository has no hosted CI.
+
 ## Platform status and effort
 
 The same engine source and one CMake project can serve Windows, Linux, and

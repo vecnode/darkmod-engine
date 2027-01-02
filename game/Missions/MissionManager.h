@@ -19,6 +19,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "ModInfo.h"
 
 #include "StdFilesystem.h"
+#include "CampaignPlan.h"
 namespace fs = stdext;
 
 // Shared_ptr typedef
@@ -118,21 +119,6 @@ struct DownloadableMod
 typedef idList<DownloadableMod*> DownloadableModList;
 
 /**
- * greebo: A campaign defines a certain map sequence. In the simplest
- * setup the mapsequence has only one map file name in it, in the 
- * most complicated case each sequence step has a finite set of 
- * map files (the second mission in a campaign might consist of 
- * two actual map files the player is switching in between).
- */
-struct MapSequenceElement
-{
-	// The list of names applicable for that sequence element
-	idList<idStr> mapNames;
-};
-typedef idList<MapSequenceElement> MapSequence;
-
-
-/**
  * greebo: The MissionManager class handles all the mod selection, 
  * mission progress, PK4 download, unpacking, installation, etc.
  *
@@ -172,13 +158,10 @@ private:
 	// The map file which should be loaded next (e.g. "patently_dangerous")
 	idStr _curStartingMap;
 
-	// The map sequence as defined in the map sequence file of campaigns
-	// The first mission has index 0
-	MapSequence _mapSequence;
-
-	// The index into the _mapSequence list, defines the currently active mission
-	// This value is saved and restored
-	int _curMissionIndex;
+	// The campaign plan: the map sequence of campaigns, the first mission has
+	// index 0, and the index of the currently active mission. The index is
+	// saved and restored; the plan itself is rebuilt from the map sequence file.
+	CampaignPlan _campaign;
 
 	DownloadableModList _downloadableModsPrimary;
 
@@ -249,7 +232,7 @@ public:
 	// greebo: Returns the (file)name of the current mission (there might be multiple missions 
 	// in a campaign, this method returns the one that should be loaded next).
 	// Example: "patently_dangerous", no file extension, no maps/ prefix.
-	const idStr& GetCurrentStartingMap() const;
+	idStr GetCurrentStartingMap() const;
 
 	// Returns the current mission index (0-based: first mission == 0)
 	// Will always return 0 for non-campaigns

@@ -35,7 +35,7 @@ public:
 	~RedirectStdoutToGameConsole() { std::cout.rdbuf( oldBuf ); }
 };
 
-static void RunTests( const idCmdArgs &args ) {
+static int RunDoctest( const idCmdArgs &args ) {
 	//most of additional keys in doctest look like this:
 	//	-tc=testname
 	//	-tce="some name with spaces, * and ::"
@@ -86,6 +86,19 @@ static void RunTests( const idCmdArgs &args ) {
 	//run tests
 	int res = context.run();
 	std::cout << std::endl;
+
+	return res;
+}
+
+static void RunTests( const idCmdArgs &args ) {
+	RunDoctest( args );
+}
+
+// Same as runTests, but the process exits with a status CTest can read.
+// The interactive command above must leave the game running.
+static void RunTestsAndExit( const idCmdArgs &args ) {
+	const int res = RunDoctest( args );
+	Sys_Quit( res == 0 ? 0 : 1 );
 }
 
 void ArgCompletion_DoctestArg( const idCmdArgs &args, void(*callback)( const char *s ) ) {
@@ -112,6 +125,7 @@ void ArgCompletion_DoctestArg( const idCmdArgs &args, void(*callback)( const cha
 
 void TestsInit() {
 	cmdSystem->AddCommand( "runTests", RunTests, CMD_FL_SYSTEM, "runs unit tests (powered by doctest)", ArgCompletion_DoctestArg );
+	cmdSystem->AddCommand( "runTestsAndExit", RunTestsAndExit, CMD_FL_SYSTEM, "runs unit tests and exits with status 1 on failure", ArgCompletion_DoctestArg );
 
 	//doctest tries to popularize verbose test names with special characters in them
 	//but it causes issues with command line parsers, and breaks even its own features like -tc=name:

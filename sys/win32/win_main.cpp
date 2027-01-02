@@ -321,7 +321,7 @@ Sys_Quit
 ==============
 */
 void Sys_MfcHack();
-void Sys_Quit( void ) {
+void Sys_Quit( int exitCode ) {
 	timeEndPeriod( 1 );
 	Sys_ShutdownInput();
 	Sys_DestroyConsole();
@@ -329,7 +329,7 @@ void Sys_Quit( void ) {
 	//see comment near definition for explanation
 	Sys_MfcHack();
 #endif
-	ExitProcess( 0 );
+	ExitProcess( exitCode );
 }
 
 

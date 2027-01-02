@@ -1,0 +1,80 @@
+# Local tests
+
+This repository has no hosted CI. Tests are run locally, on purpose, with CTest.
+
+```powershell
+cmake -S . -B build/windows -G "Visual Studio 17 2022" -A x64 -DWITH_TOOLS=OFF
+cmake --build build/windows --config Release --parallel
+ctest --test-dir build/windows -C Release --output-on-failure
+```
+
+A single test:
+
+```powershell
+ctest --test-dir build/windows -C Release -R darkmod.unit --output-on-failure
+ctest --test-dir build/windows -C Release -R darkmod.runTests --output-on-failure
+```
+
+On a single-config generator the `-C Release` argument is simply omitted.
+CTest registration is enabled by the standard `BUILD_TESTING` option, which
+defaults to ON. Set `-DBUILD_TESTING=OFF` to build without the test targets.
+
+## The two entries
+
+| Test | What runs | Needs |
+|---|---|---|
+| `darkmod.unit` | `build/.../darkmod_tests`, a standalone doctest executable built from `tests/standalone/`. | Nothing but the build. No window, GPU, audio, or game assets. |
+| `darkmod.runTests` | The engine's in-game doctest suite, launched from `GAME_DIR` with `+runTestsAndExit`. | The normal runtime in `GAME_DIR`, `COPY_EXE=ON` (the default), a display and OpenGL. |
+
+`darkmod.runTests` launches `darkmod.x64` exactly as a player would, then runs
+the existing doctest cases and exits. The `runTestsAndExit` console command
+is the same runner as the long-standing `runTests`, but it sets the process
+exit status to 1 when a test fails, which is what CTest reads. `runTests`
+itself still returns to the game.
+
+The engine test uses the executable that the build copies into `GAME_DIR`
+because, on Windows, the engine resolves its base path from the executable's
+directory. Run `ctest` after the build so that the copy exists.
+
+The output of the in-engine suite goes through the game console and therefore
+into `Darkmod.log` in the runtime directory, not to the CTest console. Use the
+log for assertion details when the test fails.
+
+## Standalone tests for pure logic
+
+Pure code can be tested without initialising the engine. The first example is
+`tests/standalone/CampaignPlan_tests.cpp`, which covers `CampaignPlan` from
+`game/Missions/CampaignPlan.h`. That value owns the campaign progression rules
+(current mission index, next mission available, multi-map missions) and has no
+idTech headers. `CMissionManager` keeps the file parsing, logging, and the save
+field, and delegates those rules to the plan.
+
+To add a case:
+
+1. Put the code under test in a file that includes no engine headers (a plain
+   C++ type in `game/...` is fine; the test target only compiles what it names).
+2. Add a `TEST_CASE` in `tests/standalone/`.
+3. Add the source file to the `darkmod_tests` target in `CMakeLists.txt`.
+
+`tests/standalone/` is removed from the engine source list in
+`CMakeLists.txt`, so its `main` never collides with the game entry point.
+
+To add an engine-dependent test (renderer helpers, image compression, shader
+program handling, ...), add a doctest `TEST_CASE` next to the existing ones.
+It is picked up by `darkmod.runTests` and the interactive `runTests` command
+without any registration. Engine-dependent tests need the launched engine;
+they do not belong in the standalone executable.
+
+## What this is not
+
+- It is not a hosted workflow. No GitHub Actions, AppVeyor, or scheduled job
+  is added; the no-CI policy in `AGENTS.md` stands.
+- It is not a rendering regression suite yet. A recorded smoke/golden-frame
+  harness is a separate next step; `darkmod.runTests` only covers doctest cases.
+
+## Where to look
+
+- `tests/TestRun.cpp` — the in-game `runTests` / `runTestsAndExit` commands.
+- `tests/standalone/` — the standalone doctest executable.
+- `CMakeLists.txt` — CTest registration (`BUILD_TESTING`, `darkmod.unit`,
+  `darkmod.runTests`).

@@ -349,13 +349,23 @@ static void TestCompressDxt(bool checkPerfo) {
 			}
 			{
 				//sample photo from Kodak benchmark
-				float errorCap = 12.0f;
-				if (format == GL_COMPRESSED_RG_RGTC2)
-					errorCap = 6.0f;
+				//this benchmark image is not shipped with every runtime, so do not
+				//turn its absence into a null dereference inside the test
+				const char *kodakSample = "textures/test_images/kodak_sample1.bmp";
+				if (fileSystem->FindFile(kodakSample) == FIND_NO)
+				{
+					MESSAGE(va("Skipping Kodak benchmark image: %s is not installed", kodakSample));
+				}
+				else
+				{
+					float errorCap = 12.0f;
+					if (format == GL_COMPRESSED_RG_RGTC2)
+						errorCap = 6.0f;
 
-				idImageReader().Source(fileSystem->OpenFileRead("textures/test_images/kodak_sample1.bmp")).Dest(pic, w, h).LoadExtension();
-				TestCompressOnImage(w, h, GenImageCopy(w, h, pic), format, errorCap);
-				Mem_Free(pic);
+					idImageReader().Source(fileSystem->OpenFileRead(kodakSample)).Dest(pic, w, h).LoadExtension();
+					TestCompressOnImage(w, h, GenImageCopy(w, h, pic), format, errorCap);
+					Mem_Free(pic);
+				}
 			}
 			{
 				//TDM texture with smooth alpha channel (not just on/off)

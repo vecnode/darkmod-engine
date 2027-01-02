@@ -147,7 +147,6 @@ namespace
 
 CMissionManager::CMissionManager() :
 	_missionDB(new CMissionDB),
-	_curMissionIndex(0),
 	_refreshModListDownloadId(-1),
 	_modDetailsDownloadId(-1),
 	_modScreenshotDownloadId(-1)
@@ -176,12 +175,14 @@ void CMissionManager::Init()
 
 void CMissionManager::Save(idSaveGame* savefile) const
 {
-	savefile->WriteInt(_curMissionIndex);
+	savefile->WriteInt(_campaign.CurrentIndex());
 }
 
 void CMissionManager::Restore(idRestoreGame* savefile)
 {
-	savefile->ReadInt(_curMissionIndex);
+	int missionIndex;
+	savefile->ReadInt(missionIndex);
+	_campaign.SetCurrentIndex(missionIndex);
 }
 
 void CMissionManager::SaveDatabase() const
@@ -305,12 +306,12 @@ void CMissionManager::OnMissionComplete()
 	// Ensure that this was the last mission if in campaign mode, otherwise ignore this call
 	if (CurrentModIsCampaign())
 	{
-		if (_curMissionIndex == -1)
+		if (_campaign.CurrentIndex() == -1)
 		{
 			gameLocal.Error("Invalid mission index in OnMissionComplete()");
 		}
 
-		if (_curMissionIndex < _mapSequence.Num() - 1)
+		if (_campaign.CurrentIndex() < _campaign.MissionCount() - 1)
 		{
 			// This is not yet the last mission in the campaign, ignore this call
 			return;
@@ -810,8 +811,7 @@ void CMissionManager::InitStartingMap()
 
 void CMissionManager::InitMapSequence()
 {
-	_curMissionIndex = 0;
-	_mapSequence.Clear();
+	_campaign.Clear();
 
 	idStr curModName = GetCurrentModName();
 
@@ -859,9 +859,9 @@ void CMissionManager::InitMapSequence()
 				int missionIndex = missionNumber - 1;
 
 				// Make sure the sequence has enough items 
-				if (_mapSequence.Num() < missionNumber)
+				if (_campaign.MissionCount() < missionNumber)
 				{
-					_mapSequence.SetNum(missionNumber);
+					_campaign.Resize(missionNumber);
 				}
 
 				if (!lexer.ExpectTokenType(TT_PUNCTUATION, P_COLON, &token))
@@ -880,10 +880,10 @@ void CMissionManager::InitMapSequence()
 
 				while (mapLexer.ReadToken(&mapToken))
 				{
-					_mapSequence[missionIndex].mapNames.Append(mapToken);
+					_campaign.AppendMap(missionIndex, mapToken.c_str());
 				}
 
-				DM_LOG(LC_MAINMENU, LT_INFO)LOGSTRING("Mapsequence: Parsed %d maps for mission %d\r", _mapSequence[missionIndex].mapNames.Num(), missionNumber);
+				DM_LOG(LC_MAINMENU, LT_INFO)LOGSTRING("Mapsequence: Parsed %d maps for mission %d\r", (int)_campaign.GetMaps(missionIndex).size(), missionNumber);
 			}
 			else
 			{
@@ -892,12 +892,12 @@ void CMissionManager::InitMapSequence()
 			}
 		}
 
-		gameLocal.Printf("Parsed map sequence file: %d missions found.\n", _mapSequence.Num());
+		gameLocal.Printf("Parsed map sequence file: %d missions found.\n", _campaign.MissionCount());
 
 		// Do some safety checks and emit warnings for easier debugging
-		for (int i = 0; i < _mapSequence.Num(); ++i)
+		for (int i = 0; i < _campaign.MissionCount(); ++i)
 		{
-			if (_mapSequence[i].mapNames.Num() == 0)
+			if (_campaign.GetMaps(i).empty())
 			{
 				gameLocal.Warning("Mission #%d in %s doesn't define any maps!", i, cv_tdm_fm_mapsequence_file.GetString());
 				DM_LOG(LC_MAINMENU, LT_WARNING)LOGSTRING("Mission #%d in %s doesn't define any maps!\r", i, cv_tdm_fm_mapsequence_file.GetString());
@@ -910,11 +910,11 @@ void CMissionManager::InitMapSequence()
 	}
 }
 
-const idStr& CMissionManager::GetCurrentStartingMap() const
+idStr CMissionManager::GetCurrentStartingMap() const
 {
 	if (CurrentModIsCampaign())
 	{
-		return _mapSequence[_curMissionIndex].mapNames[0];
+		return _campaign.CurrentStartingMap().c_str();
 	}
 
 	return _curStartingMap;
@@ -924,7 +924,7 @@ int CMissionManager::GetCurrentMissionIndex() const
 {
 	if (CurrentModIsCampaign())
 	{
-		return _curMissionIndex;
+		return _campaign.CurrentIndex();
 	}
 
 	return 0; // single-mission
@@ -932,34 +932,23 @@ int CMissionManager::GetCurrentMissionIndex() const
 
 void CMissionManager::SetCurrentMissionIndex(int index)
 {
-	_curMissionIndex = index;
+	_campaign.SetCurrentIndex(index);
 }
 
 bool CMissionManager::ProceedToNextMission()
 {
-	if (NextMissionAvailable())
-	{
-		_curMissionIndex++;
-		return true;
-	}
-
-	return false; // no campaign or no next mission available
+	return _campaign.ProceedToNextMission();
 }
 
 bool CMissionManager::NextMissionAvailable() const
 {
-	if (CurrentModIsCampaign())
-	{
-		return _curMissionIndex + 1 < _mapSequence.Num();
-	}
-
-	return false; // no campaign
+	return _campaign.NextMissionAvailable();
 }
 
 bool CMissionManager::CurrentModIsCampaign() const
 {
 	// A non-empty map sequence indicates we have a campaign
-	return _mapSequence.Num() > 0;
+	return _campaign.IsCampaign();
 }
 
 CMissionManager::InstallResult CMissionManager::InstallMod(int index)

@@ -137,8 +137,8 @@ void idSysLocal::StartProcess( const char *exeName, bool quit ) {
 Sys_Quit
 ================
 */
-void Sys_Quit(void) {
-	Posix_Exit( EXIT_SUCCESS );
+void Sys_Quit(int exitCode) {
+	Posix_Exit( exitCode );
 }
 
 /*

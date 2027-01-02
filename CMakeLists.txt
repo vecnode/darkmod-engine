@@ -171,6 +171,9 @@ ucm_add_dirs(
 		"tools/compilers"
 		TO TDM_SOURCE_FILES RECURSIVE
 )
+# The standalone unit tests have their own executable and main(); they must not
+# be compiled into the engine target.
+ucm_remove_directories("tests/standalone" FROM TDM_SOURCE_FILES)
 ucm_add_dirs(
 	"sys/renderdoc"
 	TO TDM_SOURCE_FILES RECURSIVE
@@ -355,4 +358,40 @@ if (COPY_EXE)
 				COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:darkmod>.debug "${GAME_DIR}"
 		)
 	endif()
+endif ()
+
+# ---------------------------------------------------------------------------
+# Local regression harness
+# ---------------------------------------------------------------------------
+# There is no hosted CI for this repository. These tests are run by hand:
+#   ctest --test-dir build/windows -C Release --output-on-failure
+# `darkmod.unit` needs no game assets. `darkmod.runTests` launches the engine
+# from GAME_DIR so the runtime installed there is used; it requires COPY_EXE
+# (the default) and a runtime with the normal base files.
+include(CTest)
+
+if (BUILD_TESTING)
+	add_executable(darkmod_tests
+			tests/standalone/doctest_main.cpp
+			tests/standalone/CampaignPlan_tests.cpp
+	)
+	target_include_directories(darkmod_tests PRIVATE
+			"${PROJECT_SOURCE_DIR}/game/Missions"
+	)
+	target_link_libraries(darkmod_tests PRIVATE doctest::doctest)
+	target_compile_features(darkmod_tests PRIVATE cxx_std_17)
+	set_target_properties(darkmod_tests PROPERTIES OUTPUT_NAME "darkmod_tests")
+	add_test(NAME darkmod.unit COMMAND $<TARGET_FILE:darkmod_tests>)
+	set_tests_properties(darkmod.unit PROPERTIES LABELS "unit")
+
+	if (COPY_EXE)
+		add_test(NAME darkmod.runTests
+				COMMAND "${GAME_DIR}/$<TARGET_FILE_NAME:darkmod>" +runTestsAndExit
+				WORKING_DIRECTORY "${GAME_DIR}"
+		)
+		set_tests_properties(darkmod.runTests PROPERTIES
+				LABELS "engine"
+				TIMEOUT 1800
+		)
+	endif ()
 endif ()
