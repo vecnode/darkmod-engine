@@ -19,13 +19,14 @@ On a single-config generator the `-C Release` argument is simply omitted.
 CTest registration is enabled by the standard `BUILD_TESTING` option, which
 defaults to ON. Set `-DBUILD_TESTING=OFF` to build without the test targets.
 
-## The two entries
+## The test entries
 
 | Test | What runs | Needs |
 |---|---|---|
 | `darkmod.unit` | `build/.../darkmod_tests`, a standalone doctest executable built from `tests/standalone/`. | Nothing but the build. No window, GPU, audio, or game assets. |
 | `darkmod.runTests` | The engine's in-game doctest suite, launched from `GAME_DIR` with `+runTestsAndExit`. | The normal runtime in `GAME_DIR`, `COPY_EXE=ON` (the default), a display and OpenGL. |
 | `darkmod.smoke.map` | A scripted launch: load one map, render 60 frames, reload GLSL programs and declarations, take a screenshot, render 20 more, quit. | A local runtime with the `newjob` FM; registered only when that FM is present. |
+| `darkmod.smoke.taa` | The same scripted launch with `r_taa 1`, exercising the experimental TAA pass. | Same as `darkmod.smoke.map`. |
 
 `darkmod.runTests` launches `darkmod.x64` exactly as a player would, then runs
 the existing doctest cases and exits. The `runTestsAndExit` console command
@@ -55,6 +56,7 @@ has the game's usual date/view-position name; this is a smoke check, not a
 pixel comparison yet.
 
 The reload commands themselves are documented in [HOT_RELOAD.md](HOT_RELOAD.md).
+TAA's first cut and its limits are described in [TAA_PLAN.md](TAA_PLAN.md).
 
 The output of the in-engine suite goes through the game console and therefore
 into `Darkmod.log` in the runtime directory, not to the CTest console. Use the

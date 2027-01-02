@@ -412,6 +412,21 @@ if (BUILD_TESTING)
 					TIMEOUT 360
 					RUN_SERIAL TRUE
 			)
+
+			# Exercises the experimental TAA pass (r_taa 1) on the same map.
+			add_test(NAME darkmod.smoke.taa
+					COMMAND ${CMAKE_COMMAND}
+							"-DDARKMOD_EXE=${GAME_DIR}/$<TARGET_FILE_NAME:darkmod>"
+							"-DDARKMOD_GAME_DIR=${GAME_DIR}"
+							"-DDARKMOD_SMOKE_MAP=${DARKMOD_SMOKE_MAP}"
+							"-DDARKMOD_SMOKE_TAA=ON"
+							-P "${PROJECT_SOURCE_DIR}/tests/engine_smoke.cmake"
+			)
+			set_tests_properties(darkmod.smoke.taa PROPERTIES
+					LABELS "engine;smoke;taa"
+					TIMEOUT 360
+					RUN_SERIAL TRUE
+			)
 		endif ()
 	endif ()
 endif ()

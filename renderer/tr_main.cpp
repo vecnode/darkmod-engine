@@ -17,6 +17,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #pragma hdrstop
 
 #include "renderer/tr_local.h"
+#include "renderer/backend/stages/TaaStage.h"
 #include <math.h>
 
 //====================================================================
@@ -1024,12 +1025,32 @@ R_SetupProjection
 This uses the "infinite far z" trick
 ===============
 */
+static float TaaHalton( int index, int base ) {
+	float result = 0.0f;
+	float fraction = 1.0f;
+	while ( index > 0 ) {
+		fraction /= base;
+		result += fraction * ( index % base );
+		index /= base;
+	}
+	return result;
+}
+
 void R_SetupProjection( viewDef_t &viewDef ) {
 	// random jittering is usefull when multiple
 	// frames are going to be blended together
 	// for motion blurred anti-aliasing
 	float jitterx, jittery;
-	if ( r_jitter.GetBool() ) {
+	if ( r_taa.GetBool() && !viewDef.isSubview && !viewDef.IsLightGem() &&
+			viewDef.renderView.viewType == RVT_WORLD ) {
+		// TAA uses a low-discrepancy subpixel jitter for the main view. The
+		// sequence advances once per jittered main view; subviews keep their
+		// normal projection so they stay aligned with the world view.
+		static int taaJitterIndex = 0;
+		const int phase = ( taaJitterIndex++ ) & 7;
+		jitterx = TaaHalton( phase + 1, 2 ) - 0.5f;
+		jittery = TaaHalton( phase + 1, 3 ) - 0.5f;
+	} else if ( r_jitter.GetBool() ) {
 		static idRandom random;
 		jitterx = random.RandomFloat();
 		jittery = random.RandomFloat();

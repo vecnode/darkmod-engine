@@ -1,8 +1,33 @@
-# TAA plan — integration study (not implemented yet)
+# TAA plan — first cut implemented
 
-Status: **plan only**. No renderer behaviour changes yet. This is the first step
-of the TAA item on `modernization/roadmap`; it records where a first temporal
-anti-aliasing pass can attach and what has to be decided before code is written.
+Status: the first cut is **implemented** on `modernization/roadmap`: a
+camera-only TAA behind `r_taa`, off by default. The design study below is kept
+as the record of the integration points and limits.
+
+Implementation notes (differences from the original plan):
+
+- New files: `renderer/backend/stages/TaaStage.{h,cpp}` and
+  `glprogs/stages/taa/taa.frag.glsl`. The pass runs at the end of
+  `RenderBackend::DrawView` for the main view rather than in `LeavePrimary`.
+  It snapshots colour and depth into `resolveFbo`, blends into `primaryFbo`
+  (so the normal `LeavePrimary`/tonemap path is unchanged), then refreshes
+  `currentRenderImage` and the ping-pong history.
+- `R_SetupProjection` adds a Halton(2,3) subpixel jitter for the main view
+  when `r_taa` is on. The reprojection uses the previous frame's jittered
+  world-to-clip matrix; the shader reconstructs the world position from the
+  current depth texture with the inverse of the current matrix.
+- The pass is skipped while MSAA is enabled (`r_multiSamples > 1`): that
+  depth resolve has not been validated for this path. TAA is camera-only —
+  there are still no per-object motion vectors, so moving geometry can ghost.
+- `r_taa` is not archived (it is off by default and set with `+set r_taa 1`
+  or the console for a session). `r_taaBlend` is archived; its default 0.1
+  keeps 90% history.
+- `darkmod.smoke.taa` runs the same map smoke with `r_taa 1`, and
+  `darkmod.smoke.map` keeps TAA off. Both pass, and the normal suite passes.
+
+Still open: a visual review on moving geometry and camera cuts, per-object
+motion vectors, and a golden-image comparison (the smoke test only requires
+the run to finish and a screenshot to appear).
 
 ## What the renderer does now
 

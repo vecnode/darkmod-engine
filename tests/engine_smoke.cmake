@@ -4,6 +4,7 @@
 #   DARKMOD_EXE       full path to darkmod.x64(.exe) inside GAME_DIR
 #   DARKMOD_GAME_DIR  the runtime directory (contains fms/, screenshots/, ...)
 #   DARKMOD_SMOKE_MAP map to load, e.g. prologue9 (from the current newjob FM)
+#   DARKMOD_SMOKE_TAA optional: ON also enables r_taa for this run (see below)
 #
 # The script loads one map, renders for 60 frames, regenerates the GLSL
 # programs, forces a declaration reload (materials), writes a screenshot,
@@ -20,9 +21,16 @@ endforeach()
 set(screenshotDir "${DARKMOD_GAME_DIR}/screenshots")
 file(GLOB oldScreenshots LIST_DIRECTORIES false "${screenshotDir}/*")
 
+set(taaArgs)
+if(DEFINED DARKMOD_SMOKE_TAA AND DARKMOD_SMOKE_TAA)
+	# Also exercise the experimental TAA pass on a live map.
+	list(APPEND taaArgs +set r_taa 1)
+endif()
+
 execute_process(
 	COMMAND "${DARKMOD_EXE}"
 			+set r_fullscreen 0
+			${taaArgs}
 			+map "${DARKMOD_SMOKE_MAP}"
 			+wait 60
 			+reloadGLSLprograms

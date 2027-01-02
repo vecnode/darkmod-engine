@@ -18,6 +18,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "renderer/tr_local.h"
 #include "renderer/backend/FrameBufferManager.h"
 #include "renderer/backend/FrameBuffer.h"
+#include "renderer/backend/stages/TaaStage.h"
 
 FrameBufferManager frameBuffersImpl;
 FrameBufferManager *frameBuffers = &frameBuffersImpl;
@@ -81,6 +82,7 @@ FrameBuffer * FrameBufferManager::CreateFromGenerator( const idStr &name, Genera
 }
 
 void FrameBufferManager::PurgeAll() {
+	taa->InvalidateHistory();
 	for (auto fbo : fbos) {
 		fbo->Destroy();
 	}
@@ -471,4 +473,3 @@ idList<renderCrop_t> FrameBufferManager::CreateShadowMapPages( const idList<int>
 
 	return result;
 }
-

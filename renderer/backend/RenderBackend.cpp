@@ -22,6 +22,7 @@ Project: The Dark Mod (http://www.thedarkmod.com/)
 #include "renderer/backend/GLSLProgram.h"
 #include "renderer/backend/FrameBufferManager.h"
 #include "renderer/backend/FrameBuffer.h"
+#include "renderer/backend/stages/TaaStage.h"
 
 RenderBackend renderBackendImpl;
 RenderBackend *renderBackend = &renderBackendImpl;
@@ -47,6 +48,7 @@ void RenderBackend::Init() {
 	lightPassesStage.Init();
 	frobOutlineStage.Init();
 	tonemapStage.Init();
+	taa->Init();
 
 	lightgemFbo = frameBuffers->CreateFromGenerator( "lightgem", CreateLightgemFbo );
 	qglGenBuffers( 3, lightgemPbos );
@@ -62,6 +64,7 @@ void RenderBackend::Shutdown() {
 		return;
 	qglDeleteBuffers( 3, lightgemPbos );
 	
+	taa->Shutdown();
 	tonemapStage.Shutdown();
 	frobOutlineStage.Shutdown();
 	lightPassesStage.Shutdown();
@@ -157,6 +160,10 @@ void RenderBackend::DrawView( const viewDef_t *viewDef, bool colorIsBackground )
 		GLimp_ActivateContext();
 		RB_SetDefaultGLState();
 	}
+
+	// Experimental camera-only TAA for the main 3D view. No-op unless r_taa,
+	// and skipped for subviews, the lightgem and 2D views.
+	taa->OnMainViewDrawn( viewDef );
 }
 
 void RenderBackend::DrawLightgem( const viewDef_t *viewDef, byte *lightgemData ) {
