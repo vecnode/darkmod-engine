@@ -35,6 +35,7 @@ defaults to ON. Set `-DBUILD_TESTING=OFF` to build without the test targets.
 | `darkmod.runTests` | The engine's in-game doctest suite, launched from `GAME_DIR` with `+runTestsAndExit`. | The normal runtime in `GAME_DIR`, `COPY_EXE=ON` (the default), a display and OpenGL. |
 | `darkmod.smoke.map` | A scripted launch: load one map, render 60 frames, reload GLSL programs and declarations, take a screenshot, render 20 more, quit. | A local runtime with the `newjob` FM; registered only when that FM is present. |
 | `darkmod.smoke.taa` | The same scripted launch with `r_taa 1`, exercising the experimental TAA pass. | Same as `darkmod.smoke.map`. |
+| `darkmod.golden.map` | The same smoke run, then a tolerant pixel comparison against a baseline JPEG with `darkmod_image_diff`. | Same runtime, plus `DARKMOD_GOLDEN_BASELINE` pointing at a local baseline image. |
 
 `darkmod.runTests` launches `darkmod.x64` exactly as a player would, then runs
 the existing doctest cases and exits. The `runTestsAndExit` console command
@@ -52,7 +53,7 @@ directory. Run `ctest` after the build so that the copy exists.
 
 ```text
 +set r_fullscreen 0 +map <map> +wait 60 +reloadGLSLprograms +wait 5
-+reloadDecls all +wait 5 +screenshot +wait 20 +quit
++reloadDecls all +wait 5 +screenshot 1280 720 +wait 20 +quit
 ```
 
 It requires exit status 0 and a new file in `screenshots/`. This proves the
@@ -61,7 +62,10 @@ frame works. The default map is
 `prologue9`, the starting map of the local `newjob` FM; change it with
 `-DDARKMOD_SMOKE_MAP=<map>` or by editing the cache entry. The screenshot
 has the game's usual date/view-position name; this is a smoke check, not a
-pixel comparison yet.
+pixel comparison. The optional golden entry adds the pixel comparison.
+Screenshots request a fixed 1280x720 size: without it the window-manager
+client area can change between runs (the framebuffer size differs), which
+would make a golden comparison fail on dimensions alone.
 
 The reload commands themselves are documented in [HOT_RELOAD.md](HOT_RELOAD.md).
 TAA's first cut and its limits are described in [TAA_PLAN.md](TAA_PLAN.md).
@@ -69,6 +73,36 @@ TAA's first cut and its limits are described in [TAA_PLAN.md](TAA_PLAN.md).
 The output of the in-engine suite goes through the game console and therefore
 into `Darkmod.log` in the runtime directory, not to the CTest console. Use the
 log for assertion details when the test fails.
+
+## Golden-image comparison
+
+`darkmod_image_diff` (source in `tests/golden/image_diff.cpp`, built only for
+tests) decodes two JPEGs and reports the mean absolute channel difference,
+the percentage of pixels whose worst channel differs by more than 16, and the
+largest channel difference. It accepts the pair when both thresholds hold.
+
+The baseline is deliberately **not committed**: it is a rendered frame using
+official game assets, so each machine keeps its own under `GAME_DIR`. To make
+one:
+
+1. Run `ctest --preset windows-release-tests -R darkmod.smoke.map` and copy the
+   newest file from `runtime/screenshots/` to, say,
+   `runtime/tests/golden/smoke_map.jpg`.
+2. Configure once with the absolute baseline path:
+   `cmake --preset windows-x64 -DDARKMOD_GOLDEN_BASELINE=C:/.../smoke_map.jpg`.
+3. Run `ctest --preset windows-release-tests -R darkmod.golden.map
+   --output-on-failure`.
+
+The defaults are `DARKMOD_GOLDEN_MAX_MAE=2.0` and
+`DARKMOD_GOLDEN_MAX_BAD_FRACTION=0.01` (one percent of pixels over the
+per-channel threshold 16). Tune those two cache variables for the machine's
+GPU/driver if a legitimate render differs slightly. A dimension mismatch, an
+unreadable JPEG or a missing baseline is an error (not a silently skipped
+comparison).
+
+The check runs only when `DARKMOD_GOLDEN_BASELINE` exists at configure time;
+otherwise the entry is not registered. The `darkmod.smoke.taa` entry is not
+golden-compared because its temporal accumulation depends on timing.
 
 ## Standalone tests for pure logic
 

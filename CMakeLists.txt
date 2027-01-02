@@ -46,6 +46,12 @@ option(COPY_EXE "Copy executable to GAME_DIR after build" ON)
 option(ENABLE_TRACY "Enable tracy profiling support. Needs to be activated ingame by enabling the cvar com_enableTracing." ON)
 set(DARKMOD_SMOKE_MAP "prologue9" CACHE STRING
 		"Map loaded by the darkmod.smoke.map CTest entry (the local newjob FM's starting map)")
+set(DARKMOD_GOLDEN_BASELINE "" CACHE FILEPATH
+		"Optional baseline JPEG for darkmod.golden.map; the image is local test data and is not committed")
+set(DARKMOD_GOLDEN_MAX_MAE "2.0" CACHE STRING
+		"darkmod.golden.map: maximum allowed mean absolute channel difference (0-255 scale)")
+set(DARKMOD_GOLDEN_MAX_BAD_FRACTION "0.01" CACHE STRING
+		"darkmod.golden.map: maximum allowed fraction of pixels over the per-pixel channel threshold")
 
 if (UNIX)
 	# configure sensible warnings
@@ -175,7 +181,7 @@ ucm_add_dirs(
 )
 # The standalone unit tests have their own executable and main(); they must not
 # be compiled into the engine target.
-ucm_remove_directories("tests/standalone" FROM TDM_SOURCE_FILES)
+ucm_remove_directories("tests/standalone" "tests/golden" FROM TDM_SOURCE_FILES)
 ucm_add_dirs(
 	"sys/renderdoc"
 	TO TDM_SOURCE_FILES RECURSIVE
@@ -387,6 +393,16 @@ if (BUILD_TESTING)
 	set_target_properties(darkmod_tests PROPERTIES OUTPUT_NAME "darkmod_tests")
 	add_test(NAME darkmod.unit COMMAND $<TARGET_FILE:darkmod_tests>)
 	set_tests_properties(darkmod.unit PROPERTIES LABELS "unit")
+	if (MSVC)
+		set_property(TARGET darkmod_tests PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+	endif ()
+
+	add_executable(darkmod_image_diff tests/golden/image_diff.c)
+	target_link_libraries(darkmod_image_diff PRIVATE JPEG::JPEG)
+	set_target_properties(darkmod_image_diff PROPERTIES OUTPUT_NAME "darkmod_image_diff")
+	if (MSVC)
+		set_property(TARGET darkmod_image_diff PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+	endif ()
 
 	if (COPY_EXE)
 		add_test(NAME darkmod.runTests
@@ -429,6 +445,28 @@ if (BUILD_TESTING)
 					TIMEOUT 360
 					RUN_SERIAL TRUE
 			)
+
+			# Optional golden-image comparison. The baseline is local test data
+			# (a rendered official-asset frame is not committed); register the
+			# test only when the owner points the cache variable at one.
+			if (DARKMOD_GOLDEN_BASELINE AND EXISTS "${DARKMOD_GOLDEN_BASELINE}")
+				add_test(NAME darkmod.golden.map
+						COMMAND ${CMAKE_COMMAND}
+								"-DDARKMOD_EXE=${GAME_DIR}/$<TARGET_FILE_NAME:darkmod>"
+								"-DDARKMOD_GAME_DIR=${GAME_DIR}"
+								"-DDARKMOD_SMOKE_MAP=${DARKMOD_SMOKE_MAP}"
+								"-DDARKMOD_IMAGE_DIFF=$<TARGET_FILE:darkmod_image_diff>"
+								"-DDARKMOD_GOLDEN_BASELINE=${DARKMOD_GOLDEN_BASELINE}"
+								"-DDARKMOD_GOLDEN_MAX_MAE=${DARKMOD_GOLDEN_MAX_MAE}"
+								"-DDARKMOD_GOLDEN_MAX_BAD_FRACTION=${DARKMOD_GOLDEN_MAX_BAD_FRACTION}"
+								-P "${PROJECT_SOURCE_DIR}/tests/engine_smoke.cmake"
+				)
+				set_tests_properties(darkmod.golden.map PROPERTIES
+						LABELS "engine;smoke;golden"
+						TIMEOUT 360
+						RUN_SERIAL TRUE
+				)
+			endif ()
 		endif ()
 	endif ()
 endif ()
