@@ -44,6 +44,8 @@ cmake_dependent_option(WITH_TOOLS "Compile with Tools" ON "MSVC" OFF)
 set(GAME_DIR "${PROJECT_SOURCE_DIR}/runtime" CACHE STRING "The directory where the game assets are stored")
 option(COPY_EXE "Copy executable to GAME_DIR after build" ON)
 option(ENABLE_TRACY "Enable tracy profiling support. Needs to be activated ingame by enabling the cvar com_enableTracing." ON)
+set(DARKMOD_SMOKE_MAP "prologue9" CACHE STRING
+		"Map loaded by the darkmod.smoke.map CTest entry (the local newjob FM's starting map)")
 
 if (UNIX)
 	# configure sensible warnings
@@ -393,5 +395,23 @@ if (BUILD_TESTING)
 				LABELS "engine"
 				TIMEOUT 1800
 		)
+
+		# The scripted launch smoke needs a real mission. Only register it when
+		# the local runtime has the newjob FM, whose starting map is the default
+		# DARKMOD_SMOKE_MAP. It is skipped on machines without the official assets.
+		if (EXISTS "${GAME_DIR}/fms/newjob/newjob.pk4")
+			add_test(NAME darkmod.smoke.map
+					COMMAND ${CMAKE_COMMAND}
+							"-DDARKMOD_EXE=${GAME_DIR}/$<TARGET_FILE_NAME:darkmod>"
+							"-DDARKMOD_GAME_DIR=${GAME_DIR}"
+							"-DDARKMOD_SMOKE_MAP=${DARKMOD_SMOKE_MAP}"
+							-P "${PROJECT_SOURCE_DIR}/tests/engine_smoke.cmake"
+			)
+			set_tests_properties(darkmod.smoke.map PROPERTIES
+					LABELS "engine;smoke"
+					TIMEOUT 360
+					RUN_SERIAL TRUE
+			)
+		endif ()
 	endif ()
 endif ()

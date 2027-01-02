@@ -25,6 +25,7 @@ defaults to ON. Set `-DBUILD_TESTING=OFF` to build without the test targets.
 |---|---|---|
 | `darkmod.unit` | `build/.../darkmod_tests`, a standalone doctest executable built from `tests/standalone/`. | Nothing but the build. No window, GPU, audio, or game assets. |
 | `darkmod.runTests` | The engine's in-game doctest suite, launched from `GAME_DIR` with `+runTestsAndExit`. | The normal runtime in `GAME_DIR`, `COPY_EXE=ON` (the default), a display and OpenGL. |
+| `darkmod.smoke.map` | A scripted launch: load one map, render 60 frames, take a screenshot, render 20 more, quit. | A local runtime with the `newjob` FM; registered only when that FM is present. |
 
 `darkmod.runTests` launches `darkmod.x64` exactly as a player would, then runs
 the existing doctest cases and exits. The `runTestsAndExit` console command
@@ -35,6 +36,21 @@ itself still returns to the game.
 The engine test uses the executable that the build copies into `GAME_DIR`
 because, on Windows, the engine resolves its base path from the executable's
 directory. Run `ctest` after the build so that the copy exists.
+
+## Scripted smoke run
+
+`tests/engine_smoke.cmake` launches the engine with:
+
+```text
++set r_fullscreen 0 +map <map> +wait 60 +screenshot +wait 20 +quit
+```
+
+It requires exit status 0 and a new file in `screenshots/`. This proves the
+runtime path from map load to a rendered frame works. The default map is
+`prologue9`, the starting map of the local `newjob` FM; change it with
+`-DDARKMOD_SMOKE_MAP=<map>` or by editing the cache entry. The screenshot
+has the game's usual date/view-position name; this is a smoke check, not a
+pixel comparison yet.
 
 The output of the in-engine suite goes through the game console and therefore
 into `Darkmod.log` in the runtime directory, not to the CTest console. Use the
@@ -69,8 +85,8 @@ they do not belong in the standalone executable.
 
 - It is not a hosted workflow. No GitHub Actions, AppVeyor, or scheduled job
   is added; the no-CI policy in `AGENTS.md` stands.
-- It is not a rendering regression suite yet. A recorded smoke/golden-frame
-  harness is a separate next step; `darkmod.runTests` only covers doctest cases.
+- It is not a golden-image regression suite yet. `darkmod.smoke.map` records
+  and exercises a session, but it does not compare pixels against a baseline.
 
 ## Where to look
 
