@@ -93,6 +93,19 @@ For a fresh directory, CMake's `GAME_DIR` default points at this repository's
 fork's runtime change, reconfigure it with
 `-DGAME_DIR=<absolute-path-to-repo>/runtime`.
 
+With CMake 3.21 or newer the same Windows x64 configure/build is available as
+presets (`CMakePresets.json`):
+
+```powershell
+cmake --preset windows-x64
+cmake --build --preset windows-release --parallel
+ctest --preset windows-release-tests
+```
+
+`windows-debug` builds the Debug configuration; `windows-release-clean`
+performs a clean Release rebuild. The presets are optional convenience around
+the same CMake project — the commands above remain the canonical path.
+
 ### 3. Run
 
 Double-click:

@@ -376,9 +376,11 @@ if (BUILD_TESTING)
 	add_executable(darkmod_tests
 			tests/standalone/doctest_main.cpp
 			tests/standalone/CampaignPlan_tests.cpp
+			tests/standalone/TaaJitter_tests.cpp
 	)
 	target_include_directories(darkmod_tests PRIVATE
 			"${PROJECT_SOURCE_DIR}/game/Missions"
+			"${PROJECT_SOURCE_DIR}/renderer/backend/stages"
 	)
 	target_link_libraries(darkmod_tests PRIVATE doctest::doctest)
 	target_compile_features(darkmod_tests PRIVATE cxx_std_17)

@@ -3,6 +3,7 @@
 
 #include "renderer/tr_local.h"
 #include "renderer/backend/stages/TaaStage.h"
+#include "renderer/backend/stages/TaaJitter.h"
 #include <math.h>
 
 //====================================================================
@@ -1010,17 +1011,6 @@ R_SetupProjection
 This uses the "infinite far z" trick
 ===============
 */
-static float TaaHalton( int index, int base ) {
-	float result = 0.0f;
-	float fraction = 1.0f;
-	while ( index > 0 ) {
-		fraction /= base;
-		result += fraction * ( index % base );
-		index /= base;
-	}
-	return result;
-}
-
 void R_SetupProjection( viewDef_t &viewDef ) {
 	// random jittering is usefull when multiple
 	// frames are going to be blended together

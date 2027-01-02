@@ -6,9 +6,11 @@ include paths and the cross-platform build for no gameplay benefit. The root
 is now normalized in place.
 
 All top-level **directories** are lowercase. Project-owned root filenames are
-lowercase too, with two deliberate tool conventions:
+lowercase too, with three deliberate tool conventions:
 
 - `CMakeLists.txt` — CMake requires this exact spelling at the source root.
+- `CMakePresets.json` — CMake requires this exact spelling; optional presets
+  for the verified Windows x64 build.
 - `AGENTS.md` — the agent-instruction filename.
 
 ## Current root
@@ -17,6 +19,7 @@ lowercase too, with two deliberate tool conventions:
 darkmod-engine/
 ├── AGENTS.md
 ├── CMakeLists.txt
+├── CMakePresets.json
 ├── compiling.txt
 ├── darkmod.sln
 ├── darkmod.vcxproj

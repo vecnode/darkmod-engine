@@ -8,6 +8,14 @@ cmake --build build/windows --config Release --parallel
 ctest --test-dir build/windows -C Release --output-on-failure
 ```
 
+With CMake 3.21 or newer the same run is available through the Windows presets:
+
+```powershell
+cmake --preset windows-x64
+cmake --build --preset windows-release --parallel
+ctest --preset windows-release-tests
+```
+
 A single test:
 
 ```powershell
@@ -66,7 +74,8 @@ log for assertion details when the test fails.
 
 Pure code can be tested without initialising the engine. The first example is
 `tests/standalone/CampaignPlan_tests.cpp`, which covers `CampaignPlan` from
-`game/Missions/CampaignPlan.h`. That value owns the campaign progression rules
+`game/Missions/CampaignPlan.h`. `TaaJitter_tests.cpp` pins the Halton(2,3)
+subpixel sequence used by the TAA projection jitter. `CampaignPlan` owns the campaign progression rules
 (current mission index, next mission available, multi-map missions) and has no
 idTech headers. `CMissionManager` keeps the file parsing, logging, and the save
 field, and delegates those rules to the plan.
